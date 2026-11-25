@@ -1430,6 +1430,45 @@ window.teardownInputLayoutWatch = function teardownInputLayoutWatch() {
     _layoutWatchLast = null;
 };
 
+// The shop lays its cards out in lines of as many as fit its products column at the card's
+// smallest width (--giz-shop-card-min); the page caps that by the club's maximum. A line that
+// does not fit would wrap inside its chunk and leave a hole after every few cards.
+let _shopColumnsObserver = null;
+let _shopColumnsElement = null;
+
+window.watchShopColumns = function watchShopColumns(element, dotNetRef, callbackName) {
+    window.unwatchShopColumns(_shopColumnsElement);
+
+    if (!element) return;
+
+    _shopColumnsElement = element;
+
+    let reported = 0;
+
+    _shopColumnsObserver = new ResizeObserver(() => {
+        const style = getComputedStyle(element);
+        const min = parseFloat(style.getPropertyValue("--giz-shop-card-min")) || 180;
+        const gap = parseFloat(style.getPropertyValue("--giz-shop-card-gap")) || 16;
+        const width = element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        const columns = Math.max(1, Math.floor((width + gap) / (min + gap)));
+
+        if (columns === reported) return;
+
+        reported = columns;
+        dotNetRef.invokeMethodAsync(callbackName, columns).catch(() => window.unwatchShopColumns(element));
+    });
+
+    _shopColumnsObserver.observe(element);
+};
+
+window.unwatchShopColumns = function unwatchShopColumns(element) {
+    if (_shopColumnsObserver === null || element !== _shopColumnsElement) return;
+
+    _shopColumnsObserver.disconnect();
+    _shopColumnsObserver = null;
+    _shopColumnsElement = null;
+};
+
 // The rail clips and scrolls its quick-launch list, so an item's tooltip is fixed and placed
 // beside the item it belongs to, inside the window.
 document.addEventListener("mouseover", function placeDockTooltip(event) {

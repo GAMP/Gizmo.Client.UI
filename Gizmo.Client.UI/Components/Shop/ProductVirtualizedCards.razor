@@ -4,8 +4,8 @@
 @using Gizmo.Client.UI.View.States;
 @using Microsoft.AspNetCore.Components.Web.Virtualization
 
-<Virtualize Items="Items.Chunk(ColumnsCount).ToArray()" Context="chunkedProducts">
-    <div class="virtual-chunk-grid" style="@_gridColumnsStyle">
+<Virtualize Items="Items.Chunk(Columns).ToArray()" Context="chunkedProducts">
+    <div class="virtual-chunk-grid giz-shop-grid" style="--giz-shop-columns: @Columns">
         @for (int i = 0; i < chunkedProducts.Length; i++)
         {
             <ProductCard @key="chunkedProducts[i].Id" Product="chunkedProducts[i]" OwnPrice="@OwnPriceOf(chunkedProducts[i])" />

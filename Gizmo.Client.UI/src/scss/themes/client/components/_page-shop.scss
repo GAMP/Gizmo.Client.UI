@@ -58,11 +58,33 @@ $giz-cart-w:    50rem;
     }
 }
 
-@media (max-width: 1500px) {
-    .giz-shop .virtual-chunk-grid {
-        // The virtual grid writes its column count inline; only !important outranks it.
-        grid-template-columns: repeat(4, 1fr) !important;
-    }
+// Registered so the page's script reads them in pixels when it counts how many cards fit
+// (watchShopColumns in internal.js).
+@property --giz-shop-card-min {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 180px;
+}
+
+@property --giz-shop-card-gap {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 16px;
+}
+
+.giz-shop__products__body {
+    --giz-shop-card-min: 18rem;
+    --giz-shop-card-gap: 1.6rem;
+}
+
+// A line of cards: as many columns as fit (--giz-shop-columns, written by the component), apart
+// by the gap the script counts with. Every card spans three rows of its line - picture, words,
+// button - so the pictures, the names and the buttons of one line stand level whatever shape
+// each picture is (_product-card.scss).
+.giz-shop .giz-shop-grid {
+    grid-template-columns: repeat(var(--giz-shop-columns, 6), minmax(0, 1fr));
+    grid-auto-rows: auto;
+    gap: var(--giz-shop-card-gap);
 }
 
 .giz-wm-icart-loader {

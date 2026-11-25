@@ -1,10 +1,9 @@
 ﻿@namespace Gizmo.Client.UI.Components
 @inherits CustomDOMComponentBase
-@using System.Globalization
 
-@if (Product.UnitPrice == 0 && (Product.UnitPointsPrice ?? 0) == 0)
+@if (IsFree)
 {
-    <span>@LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_PRODUCT_PRICE_FREE))</span>
+    <span>@FreeText</span>
 }
 else
 {
@@ -15,24 +14,18 @@ else
     }
     else if (Product.UnitPrice > 0)
     {
-        <span>@Product.UnitPrice.ToString("C", CultureInfo.CurrentCulture)</span>
+        <span>@ListPriceText</span>
     }
 
-    @if (Product.UnitPrice > 0 && Product.UnitPointsPrice > 0)
+    @if (HasPointsPrice)
     {
-        @if (Product.PurchaseOptions.HasFlag(PurchaseOptionType.Or))
-        {
-            <span>@(" " + LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_PRODUCT_PRICE_PURCHASE_OPTION_OR)) + " ")</span>
-        }
-        else
-        {
-            <span>@(" " + LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_PRODUCT_PRICE_PURCHASE_OPTION_AND)) + " ")</span>
-        }
-    }
-
-    @if (Product.UnitPointsPrice > 0)
-    {
-        <span class="giz-product-card__price__points">@Product.UnitPointsPrice</span>
-        <Points2Icon />
+        <span class="giz-product-card__price__alt">
+            @if (Product.UnitPrice > 0)
+            {
+                <span class="giz-product-card__price__or">@ConnectiveText</span>
+            }
+            <span class="giz-product-card__price__points">@PointsText</span>
+            <Points2Icon />
+        </span>
     }
 }

@@ -11,6 +11,7 @@ using Gizmo.Web.Components;
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Options;
+using Microsoft.JSInterop;
 
 namespace Gizmo.Client.UI.Pages
 {
@@ -19,8 +20,13 @@ namespace Gizmo.Client.UI.Pages
     [Route(ClientRoutes.ShopRoute)]
     public partial class ProductsIndex : CustomDOMComponentBase
     {
+        private const int DefaultColumns = 6;
+
         private Dictionary<int, UserProductGroupViewState> _userProductGroups;
         private IReadOnlyDictionary<int, decimal> _ownPrices = CartPrices.None;
+        private ElementReference _body;
+        private DotNetObjectReference<ProductsIndex> _selfRef;
+        private int _fittingColumns;
 
         #region PROPERTIES
 
@@ -44,7 +50,24 @@ namespace Gizmo.Client.UI.Pages
 
         protected IReadOnlyDictionary<int, decimal> OwnPrices => _ownPrices;
 
+        protected int Columns => _fittingColumns > 0 ? Math.Min(_fittingColumns, ClubColumns) : ClubColumns;
+
+        private int ClubColumns => ClientInterfaceOptions.CurrentValue.ProductsPageMaxItemsPerRow is >= 2 and <= 10 and var columns
+            ? columns
+            : DefaultColumns;
+
         #endregion
+
+        [JSInvokable]
+        public Task OnShopColumnsFit(int columns)
+        {
+            if (columns == _fittingColumns)
+                return Task.CompletedTask;
+
+            _fittingColumns = columns;
+
+            return InvokeAsync(StateHasChanged);
+        }
 
         protected string GroupClass(int? group) => group == ViewState.SelectedUserProductGroupId
             ? "giz-shop-group giz-shop-group--active"
@@ -76,10 +99,31 @@ namespace Gizmo.Client.UI.Pages
             await base.OnInitializedAsync();
         }
 
+        protected override async Task OnAfterRenderAsync(bool firstRender)
+        {
+            if (firstRender)
+            {
+                _selfRef = CreateDotNetObjectReference(this);
+                await InvokeVoidAsync("watchShopColumns", _body, _selfRef, nameof(OnShopColumnsFit));
+            }
+
+            await base.OnAfterRenderAsync(firstRender);
+        }
+
         public override void Dispose()
         {
             CartService.ViewState.OnChange -= OnCartChanged;
             this.UnsubscribeChange(ViewState);
+
+            try
+            {
+                _ = InvokeVoidAsync("unwatchShopColumns", _body);
+            }
+            catch
+            {
+            }
+
+            _selfRef?.Dispose();
 
             base.Dispose();
         }
