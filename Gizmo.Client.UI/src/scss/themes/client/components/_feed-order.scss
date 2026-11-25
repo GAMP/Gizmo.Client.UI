@@ -235,6 +235,24 @@
 
     &--off &__what b,
     &--off &__total b { color: $ac-ink-3; }
+
+    // The HUD's eye hides what was spent and earned here too.
+    &__earned { @include giz-figure(1.2rem, "\2022\2022\2022"); }
+
+    &__total b,
+    &__line-sum { @include giz-figure(1.6rem, "\2022\2022\2022", flex-end); }
+
+    &__award { @include giz-figure(1.3rem, "\2022\2022\2022", flex-start); }
+
+    .giz-root--figures-hidden &__earned,
+    .giz-root--figures-hidden &__total b,
+    .giz-root--figures-hidden &__line-sum,
+    .giz-root--figures-hidden &__award { @include giz-figure-hidden; }
+
+    .giz-root--figures-revealed &__earned,
+    .giz-root--figures-revealed &__total b,
+    .giz-root--figures-revealed &__line-sum,
+    .giz-root--figures-revealed &__award { @include giz-figure-revealed; }
 }
 
 @media (max-width: 1300px) {

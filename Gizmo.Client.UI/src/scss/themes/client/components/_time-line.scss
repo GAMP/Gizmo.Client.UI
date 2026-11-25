@@ -31,7 +31,22 @@
             line-height: 1.05;
             letter-spacing: -0.02em;
             color: $ac-ink;
+            @include giz-figure(clamp(2.6rem, 1.8rem + 1vw, 3.6rem), "\2022\2022\2022\2022\2022", flex-start);
         }
+    }
+
+    .giz-root--figures-hidden &__title b { @include giz-figure-hidden; }
+
+    .giz-root--figures-revealed &__title b { @include giz-figure-revealed; }
+
+    // Hidden figures (the HUD's eye): the line's hours and where it ends frost over.
+    &__axis,
+    &__track { transition: filter 0.45s ease, opacity 0.45s ease; }
+
+    .giz-root--figures-hidden &__axis,
+    .giz-root--figures-hidden &__track {
+        filter: blur(0.9rem);
+        opacity: 0.45;
     }
 
     &__cap { @include ac-cap; }
