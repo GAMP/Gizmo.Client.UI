@@ -1470,7 +1470,7 @@ window.unwatchShopColumns = function unwatchShopColumns(element) {
 };
 
 // The rail clips and scrolls its quick-launch list, so an item's tooltip is fixed and placed
-// beside the item it belongs to, inside the window.
+// beside the item it belongs to, level with its middle, inside the window.
 document.addEventListener("mouseover", function placeDockTooltip(event) {
     const item = event.target instanceof Element ? event.target.closest(".giz-left-panel .giz-dock-item") : null;
     const tip = item ? item.querySelector(".giz-dock-item-tooltip-wrapper") : null;
@@ -1479,7 +1479,8 @@ document.addEventListener("mouseover", function placeDockTooltip(event) {
 
     const itemBox = item.getBoundingClientRect();
     const railBox = item.closest(".giz-left-panel").getBoundingClientRect();
-    const top = Math.max(8, Math.min(itemBox.top, window.innerHeight - tip.offsetHeight - 8));
+    const middle = itemBox.top + itemBox.height / 2 - tip.offsetHeight / 2;
+    const top = Math.max(8, Math.min(middle, window.innerHeight - tip.offsetHeight - 8));
 
     tip.style.setProperty("--giz-dock-tip-top", top + "px");
     tip.style.setProperty("--giz-dock-tip-left", railBox.right + "px");
