@@ -384,10 +384,25 @@
     }
 }
 
-// A rotator with files is not the club wallpaper. It stays visible while someone is at the PC.
+// Folder media is the idle screen. A set login background stays visible with the form
+// and while idle; the shell atmosphere does not cover it. The rotator takes over only
+// after the form has left.
 .giz-login-content:has(.giz-login-background-wrapper) .giz-login-hardcoded-bg {
     opacity: 0;
     transition: none;
+}
+
+.giz-login-content.giz-login-content--login-bg {
+    .giz-flow { display: none; }
+
+    &.collapsed,
+    &.shrink {
+        .giz-login-hardcoded-bg {
+            background: rgba(var(--giz-scrim-rgb), 0.42);
+            transform: none;
+            opacity: 1;
+        }
+    }
 }
 
 // `--giz-login-wallpaper: always` (club CSS, read by grafitTheme): the club's wallpaper stays
