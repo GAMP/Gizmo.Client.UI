@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Threading.Tasks;
 using Gizmo.Client.Options;
 using Gizmo.Client.UI.View.Services;
@@ -98,6 +98,9 @@ namespace Gizmo.Client.UI.Shared
                 .If("grow", () => _slideOut || _locked)
                 .If("collapsed", () => !_slideIn && !_slideOut && !_previousIsIdle)
                 .AsString();
+
+        protected bool ShowLoginRotator =>
+            LoginRotatorViewState.IsEnabled && _previousIsIdle && !_slideIn;
 
         #endregion
 
