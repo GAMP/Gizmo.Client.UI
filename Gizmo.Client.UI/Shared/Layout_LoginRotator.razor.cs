@@ -18,7 +18,6 @@ namespace Gizmo.Client.UI.Shared
         private bool _animation = false;
         private string _nextAnimation = string.Empty;
         private static readonly string[] TransitionClasses = new string[] { "slide-in-left", "slide-in-top", "slide-in-right", "slide-in-bottom" };
-        private int _sequenceIndex;
 
         [Inject]
         LoginRotatorViewState ViewState { get; set; }
@@ -78,14 +77,10 @@ namespace Gizmo.Client.UI.Shared
         private string TakeTransitionClass()
         {
             var transition = LoginRotatorOptions.CurrentValue.Transition;
-            if (transition == LoginRotatorTransition.Sequential)
-            {
-                var className = TransitionClasses[_sequenceIndex % TransitionClasses.Length];
-                _sequenceIndex++;
-                return className;
-            }
+            var index = transition == LoginRotatorTransition.Sequential
+                ? (_currentItem?.Index ?? 0) % TransitionClasses.Length
+                : (int)transition;
 
-            var index = (int)transition;
             if ((uint)index >= (uint)TransitionClasses.Length)
                 index = 0;
 
