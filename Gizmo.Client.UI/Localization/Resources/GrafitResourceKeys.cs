@@ -311,5 +311,7 @@
         public const string SHELL_TOPUP_OPEN_BROWSER = nameof(SHELL_TOPUP_OPEN_BROWSER);
         public const string SHELL_TIME_UNIT_HOURS = nameof(SHELL_TIME_UNIT_HOURS);
         public const string SHELL_APP_IN_CLUB_SINCE = nameof(SHELL_APP_IN_CLUB_SINCE);
+        public const string SHELL_APPS_CLOSED = nameof(SHELL_APPS_CLOSED);
+        public const string SHELL_APPS_FAILED = nameof(SHELL_APPS_FAILED);
     }
 }

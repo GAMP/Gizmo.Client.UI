@@ -1,7 +1,7 @@
 ﻿@namespace Gizmo.Client.UI.Shared
 @inherits CustomDOMComponentBase
 
-<div class="giz-active-app-card">
+<div class="@CardClass">
     <div class="giz-active-app-card__image">
         <GizImage @key="Executable" ImageType="Gizmo.UI.ImageType.Executable" ImageId="@Executable.ImageId">
             <EmptyResultPlaceholder>
@@ -31,9 +31,9 @@
         }
         else
         {
-            @if (CanLaunchAgain)
+            @if (CanLaunch)
             {
-                <button type="button" class="giz-active-app-card__act" @onclick="LaunchAgain">
+                <button type="button" class="@LaunchClass" @onclick="Launch">
                     <i class="ph-fill ph-play"></i>
                     <span class="giz-active-app-card__label"><span><span class="giz-active-app-card__label-text">@GrafitLocalization.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_GEN_LAUNCH))</span></span></span>
                 </button>
@@ -53,10 +53,13 @@
                     <span class="giz-active-app-card__label"><span><span class="giz-active-app-card__label-text">@GrafitLocalization.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_APPS_PERSONAL_FILES))</span></span></span>
                 </button>
             }
-            <button type="button" class="giz-active-app-card__act giz-active-app-card__act--stop" @onclick="Terminate">
-                <i class="ph-fill ph-stop"></i>
-                <span class="giz-active-app-card__label"><span><span class="giz-active-app-card__label-text">@GrafitLocalization.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_APPS_TERMINATE))</span></span></span>
-            </button>
+            @if (IsRunning)
+            {
+                <button type="button" class="giz-active-app-card__act giz-active-app-card__act--stop" @onclick="Terminate">
+                    <i class="ph-fill ph-stop"></i>
+                    <span class="giz-active-app-card__label"><span><span class="giz-active-app-card__label-text">@GrafitLocalization.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_APPS_TERMINATE))</span></span></span>
+                </button>
+            }
         }
     </div>
     @if (ShowFiles)
