@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -170,11 +170,15 @@ namespace Gizmo.Client.UI.Shared
                 .If("shrink", () => _slideIn)
                 .If("grow", () => _slideOut || _locked)
                 .If("collapsed", () => !_slideIn && !_slideOut && !_previousIsIdle)
-                .If("giz-login-content--own-bg", () => !HasClubBackground)
+                .If("giz-login-content--own-bg", () => !HasLoginBackground)
+                .If("giz-login-content--login-bg", () => HasLoginBackground && !ShowLoginRotator)
                 .AsString();
 
-        private bool HasClubBackground =>
-            !string.IsNullOrEmpty(ClientUIOptions.CurrentValue.LoginBackground) || LoginRotatorViewState.IsEnabled;
+        private bool HasLoginBackground =>
+            !string.IsNullOrEmpty(ClientUIOptions.CurrentValue.LoginBackground);
+
+        protected bool ShowLoginRotator =>
+            LoginRotatorViewState.IsEnabled && _previousIsIdle && !_slideIn;
 
         #endregion
 
