@@ -40,13 +40,11 @@ namespace Gizmo.Client.UI.Shared
 
         protected bool IsRunning => !IsBusy && _execution?.IsRunning == true;
 
-        protected bool HasFailed => !IsBusy && !IsRunning && _execution?.IsFailed == true;
-
         protected bool CanLaunch => !IsBusy && (!IsRunning || Executable.Options.HasFlag(ExecutableOptionType.MultiRun));
 
         protected string CardClass => IsBusy || IsRunning
             ? "giz-active-app-card"
-            : HasFailed ? "giz-active-app-card giz-active-app-card--closed giz-active-app-card--failed" : "giz-active-app-card giz-active-app-card--closed";
+            : "giz-active-app-card giz-active-app-card--closed";
 
         protected string LaunchClass => IsRunning
             ? "giz-active-app-card__act"
@@ -70,9 +68,6 @@ namespace Gizmo.Client.UI.Shared
             {
                 if (IsRunning)
                     return GrafitLocalization.GetString(GrafitResourceKeys.SHELL_APPS_RUNNING);
-
-                if (HasFailed)
-                    return GrafitLocalization.GetString(GrafitResourceKeys.SHELL_APPS_FAILED);
 
                 if (!IsBusy)
                     return GrafitLocalization.GetString(GrafitResourceKeys.SHELL_APPS_CLOSED);

@@ -184,7 +184,10 @@ namespace Gizmo.Client.UI.Shared
             return slash < 0 ? path : path[..slash];
         }
 
-        private static bool IsWithinSection(string from, string to)
+        private static bool IsAccountPath(string path) =>
+            string.Equals(SectionOf(path), ClientRoutes.UserProfileRoute.TrimStart('/'), StringComparison.OrdinalIgnoreCase);
+
+        private static bool IsWithinAccount(string from, string to)
         {
             if (from is null)
                 return false;
@@ -193,7 +196,8 @@ namespace Gizmo.Client.UI.Shared
             var toPath = PathOf(to);
 
             return !string.Equals(fromPath, toPath, StringComparison.OrdinalIgnoreCase)
-                && string.Equals(SectionOf(fromPath), SectionOf(toPath), StringComparison.OrdinalIgnoreCase);
+                && IsAccountPath(fromPath)
+                && IsAccountPath(toPath);
         }
 
         private async Task AssembleAsync()
@@ -235,7 +239,7 @@ namespace Gizmo.Client.UI.Shared
                 return;
 
             _resumed = false;
-            _steady = IsWithinSection(from, _location);
+            _steady = IsWithinAccount(from, _location);
             _playTransition = !_steady;
             _ = InvokeAsync(StateHasChanged);
         }
