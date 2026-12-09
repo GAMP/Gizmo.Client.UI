@@ -50,15 +50,15 @@ $state-drift-loop: 480s;
         transform: translateY(-50%);
     }
 
-    // What happened, as a picture far behind the words: very large in the bottom-right corner,
-    // running off the screen, barely apart from the field.
+    // What happened, as a picture behind the words: a huge translucent silhouette running off the
+    // bottom-right corner.
     &__icon {
         position: absolute;
-        right: -0.06em;
-        bottom: -0.14em;
-        font-size: clamp(44rem, 46vw, 88rem);
+        right: -0.1em;
+        bottom: -0.24em;
+        font-size: clamp(56rem, 62vw, 120rem);
         line-height: 1;
-        color: color-mix(in srgb, var(--giz-state-ink) 9%, transparent);
+        color: color-mix(in srgb, var(--giz-state-ink) 16%, transparent);
         pointer-events: none;
     }
 
@@ -159,8 +159,8 @@ $state-drift-loop: 480s;
 }
 
 @keyframes giz-state-dim-icon {
-    from { color: color-mix(in srgb, var(--giz-state-ink) 9%, transparent); }
-    to { color: color-mix(in srgb, var(--giz-accent) 8%, transparent); }
+    from { color: color-mix(in srgb, var(--giz-state-ink) 16%, transparent); }
+    to { color: color-mix(in srgb, var(--giz-accent) 11%, transparent); }
 }
 
 // Eight places a minute apart, each reached in six seconds and then held.
