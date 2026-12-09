@@ -313,5 +313,6 @@
         public const string SHELL_APP_IN_CLUB_SINCE = nameof(SHELL_APP_IN_CLUB_SINCE);
         public const string SHELL_APPS_CLOSED = nameof(SHELL_APPS_CLOSED);
         public const string SHELL_APPS_FAILED = nameof(SHELL_APPS_FAILED);
+        public const string SHELL_SNOW_GLOBE = nameof(SHELL_SNOW_GLOBE);
     }
 }

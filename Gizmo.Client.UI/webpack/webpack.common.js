@@ -3,7 +3,7 @@ const CopyWebpackPlugin = require("copy-webpack-plugin");
 
 module.exports = {
   entry: {
-    client_internal_code: "./src/js/internal.js",
+    client_internal_code: ["./src/js/internal.js", "./src/js/snow.js"],
     client_external_code: "./src/js/external.js",
     client_api_code: "./src/js/api.js",
     client_internal_style: "./src/scss/main.scss",

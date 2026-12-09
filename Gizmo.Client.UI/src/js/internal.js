@@ -1510,6 +1510,20 @@ document.addEventListener("mouseover", function placeDockTooltip(event) {
     tip.style.setProperty("--giz-dock-tip-left", railBox.right + "px");
 }, true);
 
+// The rail clips, so a section's name is fixed and placed beside its item, level with its middle.
+document.addEventListener("mouseover", function placeRailTooltip(event) {
+    const link = event.target instanceof Element ? event.target.closest(".giz-left-panel .giz-header__modules-menu-item > a") : null;
+    const tip = link ? link.querySelector(".giz-rail-tip") : null;
+
+    if (!tip) return;
+
+    const linkBox = link.getBoundingClientRect();
+    const railBox = link.closest(".giz-left-panel").getBoundingClientRect();
+
+    tip.style.setProperty("--giz-rail-tip-top", (linkBox.top + linkBox.height / 2 - tip.offsetHeight / 2) + "px");
+    tip.style.setProperty("--giz-rail-tip-left", railBox.right + "px");
+}, true);
+
 // An executable's icon is cut round only when it is a picture with its own background
 // (opaque corners, the way most clubs upload them). A drawn icon on transparency is shown
 // whole: the --free modifier on the icon box. Load events do not bubble, hence capture.
@@ -1829,6 +1843,26 @@ window.setDocumentDirection = function setDocumentDirection(direction) {
             if (surface) {
                 theme.loginSurface(surface);
             }
+
+            // `:root { --giz-season: newyear; }` turns the New Year mode on (snow.js); without it, off.
+            theme.season(computed.getPropertyValue("--giz-season"));
+        },
+
+        // "newyear" or nothing: snow, frost, the garland and the snow globe (snow.js).
+        season: function (value) {
+            const on = String(value || "").trim().replace(/["']/g, "").toLowerCase() === "newyear";
+
+            if (on) {
+                root.setAttribute("data-giz-season", "newyear");
+            } else {
+                root.removeAttribute("data-giz-season");
+            }
+
+            if (window.grafitSnow) {
+                window.grafitSnow.want(on);
+            }
+
+            return on;
         },
 
         // "solid" or "glass": whether the sign-in screen's fields and cards let the picture
