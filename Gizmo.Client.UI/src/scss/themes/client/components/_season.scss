@@ -5,3 +5,22 @@
 html:not([data-giz-season="newyear"]) .giz-top-bar .giz-snow-globe {
     display: none;
 }
+
+// The canvas snow.js hands to its worker: over the shell, under dialogs.
+.giz-snow-layer {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: $snow-index;
+
+    &--off {
+        display: none;
+    }
+}
+
+// While a snowball is held, dragging it does not select the page's text.
+html[data-giz-snow-hold] {
+    user-select: none;
+}

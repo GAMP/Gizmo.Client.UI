@@ -181,7 +181,7 @@
   function hold(x, y) {
     hand.holding = true; hand.press = null; hand.swallow = true;
     hand.trail = [{ t: now(), x, y }];
-    document.documentElement.style.userSelect = "none";
+    document.documentElement.setAttribute("data-giz-snow-hold", "");
     if (window.getSelection) getSelection().removeAllRanges();
   }
 
@@ -215,7 +215,7 @@
     hand.press = null;
     if (!hand.holding) return;
     hand.holding = false;
-    document.documentElement.style.userSelect = "";
+    document.documentElement.removeAttribute("data-giz-snow-hold");
     post({ t: "release", trail: hand.trail, at: now() });
   }
 
@@ -239,7 +239,6 @@
     if (worker || failed) return !!worker;
     canvas = document.createElement("canvas");
     canvas.className = "giz-snow-layer";
-    canvas.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:1400";
     document.body.appendChild(canvas);
     if (!canvas.transferControlToOffscreen || !window.Worker) { failed = true; canvas.remove(); return false; }
     try {
@@ -285,7 +284,7 @@
     start() {
       if (running || !boot()) return;
       running = true; paused = false;
-      canvas.style.display = "";
+      canvas.classList.remove("giz-snow-layer--off");
       layoutKey = "";
       scan();
       mo = mo || new MutationObserver(() => { clearTimeout(scanTimer); scanTimer = setTimeout(scan, 120); });
@@ -325,7 +324,7 @@
       removeEventListener("scroll", onScroll, true);
       removeEventListener("resize", onResize);
       post({ t: "stop" });
-      if (canvas) canvas.style.display = "none";
+      if (canvas) canvas.classList.add("giz-snow-layer--off");
       if (failed && canvas) { canvas.remove(); canvas = null; worker = null; }
     },
     pause, resume,

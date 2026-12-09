@@ -984,11 +984,15 @@ function uploadRows() {
     if (!L.dirty || !L.h) continue;
     rowBuf.fill(0);
     const h = L.h, n = L.n;
+    let peak = 0;
     for (let i = 0; i < n; i++) {
       let v = 0, w = 0;
       for (let k = -4; k <= 4; k++) { const j = i + k; if (j < 0 || j >= n) continue; const g = SMOOTH[k + 4]; v += Math.min(h[j], L.cap[j] + 0.3) * g; w += g; }
-      rowBuf[i] = Math.max(0, Math.min(255, Math.round(v / w / HMAX * 255)));
+      const b = Math.max(0, Math.min(255, Math.round(v / w / HMAX * 255)));
+      rowBuf[i] = b;
+      if (b > peak) peak = b;
     }
+    L.peak = peak;
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, L.row, TEXW, 1, gl.RED, gl.UNSIGNED_BYTE, rowBuf);
     L.dirty = false;
   }
@@ -1074,15 +1078,18 @@ function renderFrost() {
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 }
 
-// copy a cached layer onto the frame through rectangles, each pixel once
-function blit(layer, list) {
+// copy a cached layer onto the frame through rectangles; where they may overlap the stencil keeps a
+// pixel from being copied twice
+function blit(layer, list, overlap) {
   const n = Math.min(MAXRECT, list.length);
   if (!n) return;
   for (let i = 0; i < n; i++) rects.set(list[i], i * 4);
-  gl.clear(gl.STENCIL_BUFFER_BIT);
-  gl.enable(gl.STENCIL_TEST);
-  gl.stencilFunc(gl.EQUAL, 0, 0xff);
-  gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR);
+  if (overlap) {
+    gl.clear(gl.STENCIL_BUFFER_BIT);
+    gl.enable(gl.STENCIL_TEST);
+    gl.stencilFunc(gl.EQUAL, 0, 0xff);
+    gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR);
+  }
   gl.useProgram(P.blit.p);
   if (P.blit.view !== viewVersion) { P.blit.view = viewVersion; gl.uniform2f(P.blit.u.u_view, vw, vh); }
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, layer.tex);
@@ -1096,7 +1103,7 @@ function blit(layer, list) {
 
 function decoRects() {
   const list = [];
-  for (const L of ledges) if (L.live && L.rect) { const b = driftBox(L); if (b[2] > b[0] && b[3] > b[1]) list.push(b); }
+  for (const L of ledges) if (L.live && L.rect && L.peak !== 0) { const b = driftBox(L); if (b[2] > b[0] && b[3] > b[1]) list.push(b); }
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
   for (const E of eaves) { x0 = Math.min(x0, E.rect.left); x1 = Math.max(x1, E.rect.right); y0 = Math.min(y0, E.rect.bottom - 3); y1 = Math.max(y1, E.rect.bottom + 26); }
   if (x1 > x0) list.push([x0, y0, x1, y1]);
@@ -1177,7 +1184,7 @@ function drawFrame() {
 
   for (const f of flakes) if (f.layer === "far") putFlake(f);
   flushFlakes();
-  blit(fbDeco, decoRects());
+  blit(fbDeco, decoRects(), true);
   if (garlandOn) drawGarland();
   for (const f of flakes) if (f.layer === "mid") putFlake(f);
   for (const b of bits) putFlake(b);
@@ -1208,7 +1215,7 @@ function drawFrame() {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   if (deep.length) { deep.sort((a, b) => b.z - a.z); for (const f of deep) if (f.sx !== undefined) putDeep(f); flushFlakes(true); }
-  blit(fbFrost, frostRects());
+  blit(fbFrost, frostRects(), vw < frostSizes()[0] * 2);
   gl.bindVertexArray(null);
 }
 

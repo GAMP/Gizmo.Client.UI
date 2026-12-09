@@ -178,6 +178,21 @@ a {
     }
 }
 
+// The face of the shell's tooltips (the top bar's, the rail's sections).
+@mixin giz-tooltip-face {
+    background: rgba(var(--giz-night-rgb), 0.97);
+    color: var(--giz-steel);
+    font-size: 1.15rem;
+    font-weight: 600;
+    font-family: $font-family-header-theme-client;
+    white-space: nowrap;
+    padding: 0.45rem 1rem;
+    border-radius: 0.7rem;
+    border: 1px solid var(--giz-glass-9);
+    box-shadow: 0 0.6rem 1.6rem rgba(var(--giz-black-rgb), 0.6);
+    pointer-events: none;
+}
+
 @mixin giz-scroll-fade($depth: 3.6rem) {
     mask-image: linear-gradient(to bottom, var(--giz-black) calc(100% - #{$depth}), transparent 100%);
     -webkit-mask-image: linear-gradient(to bottom, var(--giz-black) calc(100% - #{$depth}), transparent 100%);
