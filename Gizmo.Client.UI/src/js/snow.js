@@ -5,7 +5,9 @@
 // it tells the worker where the blocks that hold snow are (the tops of wide blocks and pills, the top
 // bar's pills for the icicles and the garland), where popups, dialogs and tooltips are (the snow is cut
 // out of them) and whether the curtain after sign-in is up; it passes the pointer on; and it decides
-// whether a press grabs a snowball, starts rolling one (held on an empty place) or is the shell's.
+// whether a press grabs a snowball, starts rolling one or is the shell's. A snowball starts only on the
+// shell's plain background, and one lying over something clickable lets the press through, so the
+// mode never takes a click, a selection or a scroll from the shell.
 // A block replaced in the same place (the home hero's next slide) keeps its snow. It runs only in the
 // shell's own window (not the notification window), pauses while the shell is in the background, and
 // stays still for people who turned animations off.
@@ -20,7 +22,13 @@
   ];
   const EAVES = ".giz-global-search, .giz-top-bar__hud, .giz-top-bar__icons";
   const POPUPS = '[class*="dropdown"], [class*="popup"], [class*="tooltip"], .giz-rail-tip, .giz-dialog, [role=dialog], .giz-news-reader, .giz-boot';
+  const NAMED = ".giz-rail-tip, .giz-dialog, [role=dialog], .giz-news-reader, .giz-boot";
+  // a popup by its name is the block itself (giz-x-tooltip, giz-select__dropdown), not one of its parts
+  // (giz-x-tooltip__name): a shop page has a hundred and more of those
+  const POPUP_PART = /(dropdown|popup|tooltip)[^_]*$/;
+  const popupLike = (el) => el.matches(NAMED) || [...el.classList].some((c) => POPUP_PART.test(c));
   const CONTROLS = "button, a, input, textarea, select, label, summary, [role=button], [role=tab], [contenteditable], [tabindex], .giz-app-card, .giz-product-card, .giz-dock-item";
+  const ROOTS = "html, body, #app, .giz-root, .giz-login-content";
   const MAXMASK = 8;
   const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const now = () => performance.now();
@@ -101,6 +109,8 @@
     }
     eaveRecs = eaveRecs.filter((E) => E.box.isConnected);
 
+    popupEls = [...document.querySelectorAll(POPUPS)].filter(popupLike);
+
     // into the shell from the sign-in screen: the storm; out of it: the snowballs are swept away
     const shell = !!document.querySelector(".giz-top-bar");
     if (!shell && document.querySelector(".giz-login-content, [class*='giz-signin']")) sawLogin = true;
@@ -113,19 +123,23 @@
 
   // ---------------------------------------------------------------- popups, dialogs, tooltips
   const visible = (el) => (el.checkVisibility ? el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) : !!el.offsetParent);
+  // the popups are looked for in the page when it changes (scan); here only their places are read
+  let popupEls = [], overEl = null;
   function findMasks() {
     const list = [];
-    for (const el of document.querySelectorAll(POPUPS)) {
+    for (const el of popupEls) {
       if (list.length >= MAXMASK) break;
-      const s = getComputedStyle(el);
-      if (!(s.position === "fixed" || s.position === "absolute") || +s.zIndex < 100) continue;
+      if (!el.isConnected) continue;
       const r = el.getBoundingClientRect();
-      if (r.width * r.height < 400 || r.bottom < 0 || r.top > innerHeight || !visible(el)) continue;
+      if (r.width * r.height < 400 || r.bottom < 0 || r.top > innerHeight) continue;
+      const s = getComputedStyle(el);
+      if (!(s.position === "fixed" || s.position === "absolute") || +s.zIndex < 100 || !visible(el)) continue;
       if (list.some((m) => r.left >= m[0] && r.top >= m[1] && r.right <= m[2] && r.bottom <= m[3])) continue;
       list.push([r.left, r.top, r.right, r.bottom]);
     }
-    // the top bar's tooltips are a pseudo-element under their item
-    for (const el of document.querySelectorAll("[data-tooltip]:hover")) {
+    // the top bar's tooltips are a pseudo-element under their item, the one under the pointer
+    for (let el = overEl; el && el.isConnected; el = el.parentElement) {
+      if (!el.hasAttribute("data-tooltip") || !el.matches(":hover")) continue;
       if (list.length >= MAXMASK || el.classList.contains("open")) break;
       const s = getComputedStyle(el, "::after");
       if (s.content === "none" || s.content === "normal") continue;
@@ -177,6 +191,28 @@
   function stopTicking() { if (tick) clearInterval(tick); tick = 0; }
 
   // ---------------------------------------------------------------- the pointer
+  // the shell's plain background: no block, control, text or scrollbar between the point and the page
+  function emptyAt(t, x, y) {
+    if (!t || !t.closest || [...t.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) return false;
+    for (let el = t; el; el = el.parentElement) {
+      if (el.matches(ROOTS)) return true;
+      if (el.matches(CONTROLS) || paints(el)) return false;
+      const s = getComputedStyle(el);
+      if (s.cursor === "pointer" || s.cursor === "text") return false;
+      if (/(auto|scroll)/.test(s.overflowX + s.overflowY)) {
+        const r = el.getBoundingClientRect();
+        if (x >= r.left + el.clientLeft + el.clientWidth || y >= r.top + el.clientTop + el.clientHeight) return false;
+      }
+    }
+    return true;
+  }
+
+  // something under a snowball that a press is meant for
+  function clickable(t) {
+    for (let el = t; el && !el.matches(ROOTS); el = el.parentElement) if (el.matches(CONTROLS) || getComputedStyle(el).cursor === "pointer") return true;
+    return false;
+  }
+
   const ballAt = (x, y) => { for (let i = balls.length - 1; i >= 0; i--) { const b = balls[i]; if (!inMask(b[1], b[2]) && Math.hypot(x - b[1], y - b[2]) <= b[3] + 6) return b; } return null; };
 
   function hold(x, y) {
@@ -191,8 +227,8 @@
   function onDown(e) {
     if (!running || paused || e.button !== 0 || REDUCED) return;
     const b = ballAt(e.clientX, e.clientY);
-    if (b) { e.preventDefault(); e.stopPropagation(); hold(e.clientX, e.clientY); post({ t: "grab", id: b[0] }); return; }
-    if (e.target.closest && e.target.closest(CONTROLS)) return;
+    if (b && !clickable(e.target)) { e.preventDefault(); e.stopPropagation(); hold(e.clientX, e.clientY); post({ t: "grab", id: b[0] }); return; }
+    if (!emptyAt(e.target, e.clientX, e.clientY)) return;
     hand.press = { x: e.clientX, y: e.clientY };
     clearTimeout(hand.timer);
     hand.timer = setTimeout(() => { if (hand.press) startRoll(lastX, lastY); }, 220);
@@ -218,6 +254,9 @@
     hand.holding = false;
     document.documentElement.removeAttribute("data-giz-snow-hold");
     post({ t: "release", trail: hand.trail, at: now() });
+    // the click that ends a hold comes in this same task; if it does not come (released outside the
+    // window, Alt+Tab), the next click is the guest's again
+    setTimeout(() => { hand.swallow = false; }, 0);
   }
 
   // keys and presses count as someone at the PC too (the worker slows down when nobody is)
@@ -226,37 +265,66 @@
 
   function onClick(e) { if (hand.swallow) { hand.swallow = false; e.preventDefault(); e.stopImmediatePropagation(); } }
 
-  // a tooltip shows on hover: look for it right away and once more when its fade-in is done
-  let hoverTimers = [];
-  function onHover() {
+  // a tooltip shows on hover: look for it right away and once more when its fade-in is done; while the
+  // page scrolls under a still pointer hovers come every frame, so a few times a second is enough
+  let hoverTimers = [], hoverAt = 0;
+  function onHover(e) {
+    overEl = e.target;
     if (!running || paused) return;
+    const t = now();
+    if (t - hoverAt < 120) return;
+    hoverAt = t;
     hoverTimers.forEach(clearTimeout);
     const again = () => { findMasks(); measure(); };
     hoverTimers = [setTimeout(again, 30), setTimeout(again, 200)];
   }
 
   // ---------------------------------------------------------------- the worker
+  let heard = false, viaBlob = false;
   function boot() {
     if (worker || failed) return !!worker;
+    if (!HTMLCanvasElement.prototype.transferControlToOffscreen || !window.Worker) { failed = true; return false; }
+    try {
+      attach(new Worker(WORKER_URL));
+    } catch (err) {
+      failed = true; return false;
+    }
+    return true;
+  }
+
+  function attach(w) {
+    worker = w; heard = false;
     canvas = document.createElement("canvas");
     canvas.className = "giz-snow-layer";
     document.body.appendChild(canvas);
-    if (!canvas.transferControlToOffscreen || !window.Worker) { failed = true; canvas.remove(); return false; }
-    try {
-      worker = new Worker(WORKER_URL);
-    } catch (err) {
-      failed = true; canvas.remove(); return false;
-    }
     worker.onmessage = (e) => {
       const m = e.data;
+      heard = true;
       if (m.t === "balls") balls = m.list;
       else if (m.t === "stats") stats = m.stats;
       else if (m.t === "failed") { failed = true; api.stop(); }
     };
-    worker.onerror = () => { failed = true; api.stop(); };
+    worker.onerror = () => { if (!heard && !viaBlob) fromBlob(); else { failed = true; api.stop(); } };
     const off = canvas.transferControlToOffscreen();
     post({ t: "init", canvas: off, vw: innerWidth, vh: innerHeight, dpr: devicePixelRatio || 1, reduced: REDUCED, season }, [off]);
-    return true;
+  }
+
+  // the worker's file did not load as a worker: fetch it as the page fetches its other files and start
+  // it from a blob, on a fresh canvas (the first one was handed to the worker that failed)
+  function fromBlob() {
+    viaBlob = true;
+    worker.terminate(); worker = null;
+    canvas.remove(); canvas = null;
+    fetch(WORKER_URL)
+      .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+      .then((src) => {
+        attach(new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" }))));
+        if (!running) { canvas.classList.add("giz-snow-layer--off"); return; }
+        post({ t: "start" });
+        if (paused) post({ t: "pause" });
+        layoutKey = ""; scan();
+      })
+      .catch(() => { failed = true; api.stop(); });
   }
 
   let mo = null;
@@ -334,17 +402,22 @@
       if (failed && canvas) { canvas.remove(); canvas = null; worker = null; }
     },
     pause, resume,
-    blizzard() { post({ t: "blizzard" }); },
-    speed(v) { post({ t: "speed", v }); },
-    season(v) { if (v !== undefined) { season = v; post({ t: "season", v }); } return season; },
-    clear() { post({ t: "clear" }); },
-    garland(on) { post({ t: "garland", on }); },
-    ball(x, y, r) { post({ t: "ball", x, y, r }); },
-    clearBalls() { post({ t: "clearBalls" }); balls = []; },
-    fill(part) { post({ t: "fill", part }); },
-    away(ms) { post({ t: "away", ms }); },
-    stats() { return Object.assign({ recs: recs.length, masks: masks.length, worker: !!worker, failed }, stats); },
+    stats() { return Object.assign({ recs: recs.length, masks: masks.length, worker: !!worker, failed, viaBlob }, stats); },
   };
+
+  // controls for a test stand, only on a page that set window.grafitSnowStand before the shell's code
+  if (window.grafitSnowStand === true) {
+    Object.assign(api, {
+      blizzard() { post({ t: "blizzard" }); },
+      speed(v) { post({ t: "speed", v }); },
+      season(v) { if (v !== undefined) { season = v; post({ t: "season", v }); } return season; },
+      clear() { post({ t: "clear" }); },
+      garland(on) { post({ t: "garland", on }); },
+      ball(x, y, r) { post({ t: "ball", x, y, r }); },
+      fill(part) { post({ t: "fill", part }); },
+      away(ms) { post({ t: "away", ms }); },
+    });
+  }
 
   if (document.documentElement.getAttribute("data-giz-season") === "newyear") want(true);
 

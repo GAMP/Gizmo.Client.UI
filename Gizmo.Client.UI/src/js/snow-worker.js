@@ -1205,6 +1205,9 @@ function wake() { lastInput = now(); if (resting && running && !paused) { restin
 function pause() { paused = true; if (raf) caf_(raf); raf = 0; hand.ball = null; }
 
 // ---------------------------------------------------------------- messages from the page
+// the page waits for a word from the worker before it trusts that its file loaded
+self.postMessage({ t: "ready" });
+
 self.onmessage = (e) => {
   const m = e.data;
   switch (m.t) {
