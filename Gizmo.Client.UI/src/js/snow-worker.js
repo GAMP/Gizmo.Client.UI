@@ -3,7 +3,8 @@
 //   far flakes; the drifts and icicles (kept in a texture of their own, redrawn about five times a second
 //   at rest and every frame while the pointer sweeps, copied each frame only where they are); the garland;
 //   mid flakes, snow thrown about, snowballs; near flakes; the storm on the way in; and over it all the
-//   frost on the screen's corners (its own texture too, redrawn only when it changes).
+//   frost along the screen's edges (its own texture too, redrawn only when it changes) with small flakes
+//   glinting in it.
 // The page tells it where the blocks, pills, popups and tooltips are (ten times a second) and what the
 // pointer does; it tells the page where the snowballs are, so a press on one can grab it.
 "use strict";
@@ -17,7 +18,7 @@ const CELL = 3, TEXW = 1024, ROWS = 128, HMAX = 40, MAXMASK = 8, MAXRECT = 160, 
 const SMOOTH = [-4, -3, -2, -1, 0, 1, 2, 3, 4].map((k) => Math.exp(-(k * k) / 8));
 const RATE = { far: 7, mid: 4, near: 0.25 };
 const AREA = 5, ATLAS = 4, FPS = 60;
-const FROST = 1024, HEAT_CELL = 8, MAXSEG = 24, MAXBALLS = 18, GRAVITY = 1600, SHATTER = 950;
+const HEAT_CELL = 8, MAXSEG = 24, MAXBALLS = 18, GRAVITY = 1600, SHATTER = 950;
 
 let REDUCED = false;
 let season = 240, storm = 0, lastStorm = 0, garlandOn = true, gx = 0, gy = 0, speed = 1;
@@ -87,66 +88,6 @@ function makeBulb() {
     img[o] = Math.min(255, glow * 255 / 0.8); img[o + 1] = body * 255; img[o + 2] = cap * 255; img[o + 3] = 255;
   }
   return img;
-}
-
-// frost for one corner of the screen: ice ferns from the corner, stems along both edges.
-// Red: crystals; green: the order they grow in; blue: a haze around them.
-function makeFrost(S) {
-  let seed = 1234567;
-  const R = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const a = new OffscreenCanvas(S, S);
-  const o = new OffscreenCanvas(S, S);
-  const ga = a.getContext("2d"), go = o.getContext("2d");
-  go.fillStyle = "#fff"; go.fillRect(0, 0, S, S); go.globalCompositeOperation = "darken";
-  ga.lineCap = go.lineCap = ga.lineJoin = go.lineJoin = "round";
-  const MAXO = S * 1.15;
-  let budget = 16000;
-  const grey = (v) => { const g = Math.round(Math.max(0, Math.min(1, v)) * 255); return "rgb(" + g + "," + g + "," + g + ")"; };
-  const queue = [];
-  function fern(x, y, ang, len, w, depth, ord) {
-    if (budget-- <= 0 || len < 3) return;
-    const step = depth ? 1.6 : 2.2, n = Math.max(2, Math.round(len / step));
-    const pts = [[x, y]];
-    let px = x, py = y, an = ang, flip = R() < 0.5 ? 1 : -1;
-    const curl = (R() - 0.5) * (depth ? 0.035 : 0.016);
-    for (let i = 1; i <= n; i++) {
-      an += curl + (R() - 0.5) * 0.05;
-      px += Math.cos(an) * step; py += Math.sin(an) * step;
-      if (px < 0 || py < 0 || px > S * 0.97 || py > S * 0.97) break;
-      pts.push([px, py]);
-      const t = i / n;
-      if (depth < 3 && i % 3 === 0 && i > 2) {
-        const barb = len * [0.24, 0.42, 0.5][depth] * (1 - t * 0.7) * (0.55 + R() * 0.9);
-        if (depth >= 1 && barb < 4) continue;
-        for (const side of [flip, -flip]) if (R() < [0.8, 0.55, 0.35][depth]) queue.push([px, py, an + side * (Math.PI / 3) * (0.8 + R() * 0.35), barb * (side === flip ? 1 : 0.6 + R() * 0.5), w * 0.6, depth + 1, ord + i * step]);
-        flip = -flip;
-      }
-    }
-    if (pts.length < 2) return;
-    const end = pts[pts.length - 1];
-    ga.strokeStyle = "rgba(255,255,255," + [1, 0.72, 0.5, 0.36][depth] + ")";
-    ga.lineWidth = w;
-    ga.beginPath(); ga.moveTo(pts[0][0], pts[0][1]); for (const p of pts) ga.lineTo(p[0], p[1]); ga.stroke();
-    const g = go.createLinearGradient(pts[0][0], pts[0][1], end[0], end[1]);
-    g.addColorStop(0, grey(ord / MAXO)); g.addColorStop(1, grey((ord + (pts.length - 1) * step) / MAXO));
-    go.strokeStyle = g; go.lineWidth = w + 4;
-    go.beginPath(); go.moveTo(pts[0][0], pts[0][1]); for (const p of pts) go.lineTo(p[0], p[1]); go.stroke();
-  }
-  for (let k = 0; k < 7; k++) queue.push([R() * 6, R() * 6, (6 + k * 12.5 + R() * 6) * Math.PI / 180, S * (0.45 + R() * 0.32), 2.4, 0, 0]);
-  for (let k = 0; k < 9; k++) { const t = 0.1 + k / 9 * 0.85 + R() * 0.04; queue.push([t * S, 0, (64 + R() * 52) * Math.PI / 180, S * (0.1 + R() * 0.14) * (1.15 - t * 0.6), 1.9, 0, t * S * 0.8]); }
-  for (let k = 0; k < 9; k++) { const t = 0.1 + k / 9 * 0.85 + R() * 0.04; queue.push([0, t * S, (-26 + R() * 52) * Math.PI / 180, S * (0.1 + R() * 0.14) * (1.15 - t * 0.6), 1.9, 0, t * S * 0.8]); }
-  for (let q = 0; q < queue.length && budget > 0; q++) fern(...queue[q]);
-  const soft = new OffscreenCanvas(S, S);
-  const gs = soft.getContext("2d");
-  gs.filter = "blur(1.2px)"; gs.globalAlpha = 0.75; gs.drawImage(a, 0, 0);
-  gs.filter = "none"; gs.globalAlpha = 1; gs.drawImage(a, 0, 0);
-  const haze = new OffscreenCanvas(S, S);
-  const gh = haze.getContext("2d");
-  gh.filter = "blur(18px)"; gh.drawImage(a, 0, 0); gh.drawImage(a, 0, 0); gh.drawImage(a, 0, 0);
-  const A = gs.getImageData(0, 0, S, S).data, O = go.getImageData(0, 0, S, S).data, Z = gh.getImageData(0, 0, S, S).data;
-  const out = new Uint8Array(S * S * 4);
-  for (let i = 0; i < S * S; i++) { out[i * 4] = A[i * 4 + 3]; out[i * 4 + 1] = O[i * 4]; out[i * 4 + 2] = Z[i * 4 + 3]; out[i * 4 + 3] = 255; }
-    return out;
 }
 
 // ---------------------------------------------------------------- shaders
@@ -330,33 +271,28 @@ const FLAKE_FS = `#version 300 es
   precision highp float; in vec2 v_uv; in float v_alpha, v_blur; uniform sampler2D u_atlas; uniform float u_dpr, u_vhpx; out vec4 o;
   ${HEAD}
   void main() { if (masked(px2(u_dpr, u_vhpx))) discard; float a = texture(u_atlas, v_uv, v_blur).a * v_alpha; if (a <= 0.004) discard; o = vec4(vec3(0.95, 0.975, 1.0) * a, a); }`;
+// the frost: an icy glow along the screen's edges, wide and soft in the corners, narrow along the sides
+// and gently swelling and thinning, white at the edge turning to ice blue inside. The pointer's warmth
+// melts it.
 const FROST_FS = `#version 300 es
   precision highp float;
   uniform vec2 u_size, u_hsize; uniform float u_dpr, u_vhpx, u_grow, u_top, u_bottom;
-  uniform sampler2D u_frost, u_heat; out vec4 o;
-  float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-  float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
+  uniform sampler2D u_heat; out vec4 o;
   void main() {
     vec2 p = vec2(gl_FragCoord.x, u_vhpx - gl_FragCoord.y) / u_dpr;
     bool right = p.x > u_size.x * 0.5, low = p.y > u_size.y * 0.5;
     vec2 m = vec2(right ? u_size.x - p.x : p.x, low ? u_size.y - p.y : p.y);
-    float scale = low ? u_bottom : u_top;
-    float e = min(min(p.x, u_size.x - p.x), min(p.y, u_size.y - p.y));
-    vec2 uv = m / scale;
-    if (max(uv.x, uv.y) >= 1.0 && e > 64.0) discard;
-    float cornerness = 1.0 - smoothstep(0.0, scale * 0.85, length(m));
-    if (right != low) uv = uv.yx;
-    float corner = (right ? 1.0 : 0.0) + (low ? 2.0 : 0.0);
-    vec4 f = max(uv.x, uv.y) < 1.0 ? texture(u_frost, uv) : vec4(0.0, 1.0, 0.0, 0.0);
-    float front = u_grow * (0.84 + 0.32 * n2(p * 0.012 + corner * 17.0));
-    float grown = 1.0 - smoothstep(front - 0.06, front, f.g);
-    float melt = 1.0 - smoothstep(0.1, 0.7, texture(u_heat, p / u_hsize).r);
-    float lace = f.r * grown;
-    float mist = f.b * 0.28 * smoothstep(front + 0.02, front - 0.2, f.g + 0.05);
-    float haze = (1.0 - smoothstep(0.0, 6.0 + 54.0 * cornerness, e)) * (0.08 + 0.22 * cornerness) * u_grow;
-    float a = clamp((lace * 0.5 + mist + haze) * melt, 0.0, 0.85);
+    float S = low ? u_bottom : u_top;
+    float k = 1.0 - smoothstep(0.0, S * 1.05, length(m));
+    float wave = 0.5 * (sin(p.x * 0.0105 + 1.3) + sin(p.y * 0.0131 + 0.4));
+    float W = mix(12.0, S * 0.17, k * k) * (1.0 + 0.3 * wave) * (0.3 + 0.7 * u_grow);
+    float e = min(m.x, m.y);
+    float core = exp(-e / (W * 0.3));
+    float soft = exp(-e * e / (W * W) * 1.2);
+    float a = core * 0.38 + soft * 0.2;
+    a = min(a * u_grow * (1.0 - smoothstep(0.1, 0.7, texture(u_heat, p / u_hsize).r)), 0.9);
     if (a <= 0.003) discard;
-    o = vec4(mix(vec3(0.76, 0.87, 1.0), vec3(1.0), smoothstep(0.2, 0.9, lace)) * a, a);
+    o = vec4(mix(vec3(0.6, 0.8, 1.0), vec3(1.0), clamp(core * 1.1, 0.0, 1.0)) * a, a);
   }`;
 
 
@@ -423,7 +359,6 @@ function setup(c) {
   T.atlas = tex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, makeAtlas()); gl.generateMipmap(gl.TEXTURE_2D); params(gl.LINEAR_MIPMAP_LINEAR);
   T.hm = tex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, TEXW, ROWS, 0, gl.RED, gl.UNSIGNED_BYTE, null); params();
   T.sprite = tex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 92, 92, 0, gl.RGBA, gl.UNSIGNED_BYTE, makeBulb()); params();
-  T.frost = tex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, FROST, FROST, 0, gl.RGBA, gl.UNSIGNED_BYTE, makeFrost(FROST)); gl.generateMipmap(gl.TEXTURE_2D); params(gl.LINEAR_MIPMAP_LINEAR);
   T.heat = tex();
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -451,6 +386,7 @@ function resize(w, h, d) {
   fbDeco = target(fbDeco); fbFrost = target(fbFrost);
   decoDirty = frostDirty = true;
   viewVersion++;
+  placeGlints();
   for (const L of ledges) L.rad = -1;
   gridW = Math.ceil(vw / GRID); gridH = Math.ceil(vh / GRID);
   solidGrid = new Uint8Array(gridW * gridH);
@@ -465,8 +401,8 @@ function resize(w, h, d) {
 // ---------------------------------------------------------------- frost heat
 function warmAlong(x0, y0, x1, y1) {
   if (!heat) return;
-  const bottom = Math.max(220, Math.min(460, vh * 0.38)), reach = bottom + 40;
-  const near = (x, y) => Math.min(x, vw - x) < 70 || Math.min(y, vh - y) < 70 || Math.hypot(Math.min(x, vw - x), Math.min(y, vh - y)) < reach;
+  const reach = frostSizes()[0] + 40;
+  const near = (x, y) => { const a = Math.min(x, vw - x), b = Math.min(y, vh - y); return Math.min(a, b) < 70 || (a < reach && b < reach); };
   if (!near(x0, y0) && !near(x1, y1)) return;
   const R = 4, len = Math.hypot(x1 - x0, y1 - y0), steps = Math.max(1, Math.ceil(len / 6));
   for (let s = 0; s <= steps; s++) {
@@ -1047,7 +983,7 @@ function renderDeco() {
 
 const frostSizes = () => { const B = Math.max(220, Math.min(460, vh * 0.38)); return [B, B * 0.42]; };
 
-// the frost on the screen's corners, into its own texture
+// the frost along the screen's edges, into its own texture
 function renderFrost() {
   lastFrost = now(); frostDirty = false;
   if (heatDirty) {
@@ -1063,17 +999,17 @@ function renderFrost() {
   gl.clear(gl.COLOR_BUFFER_BIT);
   const F = P.frost, [bottom, top] = frostSizes();
   use(F);
-  gl.uniform4f(F.u.u_box, 0, 0, vw, vh);
   gl.uniform2f(F.u.u_size, vw, vh);
   gl.uniform2f(F.u.u_hsize, heatW * HEAT_CELL, heatH * HEAT_CELL);
   gl.uniform1f(F.u.u_grow, Math.min(1, season / 240));
   gl.uniform1f(F.u.u_bottom, bottom);
   gl.uniform1f(F.u.u_top, top);
-  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T.frost);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, T.heat);
-  gl.uniform1i(F.u.u_frost, 0);
   gl.uniform1i(F.u.u_heat, 1);
-  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  // only where the rim is; the rectangles may meet on a small screen, so each one simply overwrites
+  gl.disable(gl.BLEND);
+  for (const r of frostRects()) { gl.uniform4f(F.u.u_box, r[0], r[1], r[2], r[3]); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+  gl.enable(gl.BLEND);
   gl.activeTexture(gl.TEXTURE0);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 }
@@ -1110,8 +1046,36 @@ function decoRects() {
   return list;
 }
 
+// small flakes glinting in the frost, a few px in from the edges and more of them in the corners;
+// placed once per screen size, drawn with the flakes, melted by the pointer like the frost
+let glints = [];
+function placeGlints() {
+  const [B, Tp] = frostSizes();
+  let s = 20261210;
+  const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const add = (x, y, size) => glints.push(flakeOf({ x, y, size, a: 0, ang: r() * 6.283, spin: 0, tum: 0, tumv: 0, idx: Math.floor(r() * ATLAS * ATLAS), ph: r() * 6.283, sf: 0.7 + r() * 0.8 }));
+  glints = [];
+  for (let x = 60 + r() * 140; x < vw - 60; x += 140 + r() * 180) { add(x, 4 + r() * 8, 6 + r() * 4); add(vw - x, vh - 4 - r() * 8, 6 + r() * 4); }
+  for (let y = 80 + r() * 140; y < vh - 80; y += 160 + r() * 200) { add(4 + r() * 8, y, 6 + r() * 4); add(vw - 4 - r() * 8, vh - y, 6 + r() * 4); }
+  for (const [cx, cy, S] of [[0, 0, Tp], [vw, 0, Tp], [0, vh, B], [vw, vh, B]]) {
+    for (let i = 0; i < 4; i++) {
+      const d = S * (0.04 + r() * 0.13), t = 0.15 + r() * 1.27, x = Math.cos(t) * d, y = Math.sin(t) * d;
+      add(cx ? cx - x : x, cy ? cy - y : y, 7 + r() * 6);
+    }
+  }
+}
+
+// mostly faint, now and then a glint; gone where the pointer's warmth melted the frost
+function twinkle() {
+  const grow = Math.min(1, season / 240);
+  for (const g of glints) {
+    const h = heat ? heat[Math.min(heatH - 1, g.y / HEAT_CELL | 0) * heatW + Math.min(heatW - 1, g.x / HEAT_CELL | 0)] : 0;
+    g.a = grow * (1 - Math.min(1, Math.max(0, (h - 0.1) / 0.6))) * (0.12 + 0.8 * Math.pow(Math.max(0, Math.sin(time * g.sf + g.ph)), 3));
+  }
+}
+
 function frostRects() {
-  const [B, Tp] = frostSizes(), e = 64;
+  const [B, Tp] = frostSizes(), e = 48;
   return [[0, 0, Tp, Tp], [vw - Tp, 0, vw, Tp], [Tp, 0, vw - Tp, e], [0, vh - B, B, vh], [vw - B, vh - B, vw, vh], [B, vh - e, vw - B, vh], [0, Tp, e, vh - B], [vw - e, Tp, vw, vh - B]];
 }
 
@@ -1216,6 +1180,8 @@ function drawFrame() {
   }
   if (deep.length) { deep.sort((a, b) => b.z - a.z); for (const f of deep) if (f.sx !== undefined) putDeep(f); flushFlakes(true); }
   blit(fbFrost, frostRects(), vw < frostSizes()[0] * 2);
+  for (const g of glints) if (g.a > 0.02) putFlake(g);
+  flushFlakes();
   gl.bindVertexArray(null);
 }
 
@@ -1226,6 +1192,7 @@ function step(dt) {
   storm = Math.max(0, storm - dt / 6);
   cool(dt);
   stepFlakes(dt);
+  twinkle();
   if (balls.length) { stepBalls(dt / 2); stepBalls(dt / 2); }
   if (chunks.length) stepChunks(dt);
   if (blizz.on || blizz.out > 0) stepBlizzard(dt);
