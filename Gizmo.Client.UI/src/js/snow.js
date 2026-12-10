@@ -341,9 +341,6 @@
     stats() { return Object.assign({ recs: recs.length, masks: masks.length, worker: !!worker, failed }, stats); },
   };
 
-  // the snow globe button in the top bar (SnowGlobeButton)
-  window.grafitSnowShake = function grafitSnowShake() { api.shake(); };
-
   if (document.documentElement.getAttribute("data-giz-season") === "newyear") want(true);
 
   document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); else resume(); });

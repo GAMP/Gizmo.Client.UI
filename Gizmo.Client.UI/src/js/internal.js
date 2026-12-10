@@ -2299,3 +2299,10 @@ window.grafitScroller = {
         delete root._gizScroller;
     },
 };
+
+// The snow globe button in the top bar (SnowGlobeButton): the New Year mode's snow whirls up (snow.js).
+window.grafitSnowShake = function grafitSnowShake() {
+    if (window.grafitSnow) {
+        window.grafitSnow.shake();
+    }
+};
