@@ -20,7 +20,7 @@
   ];
   const EAVES = ".giz-global-search, .giz-top-bar__hud, .giz-top-bar__icons";
   const POPUPS = '[class*="dropdown"], [class*="popup"], [class*="tooltip"], .giz-rail-tip, .giz-dialog, [role=dialog], .giz-news-reader, .giz-boot';
-  const CONTROLS = "button, a, input, textarea, select, label, summary, [role=button], [role=tab], [contenteditable], [tabindex], .giz-app-card, .giz-product-card, .giz-dock-item, .giz-snow-globe";
+  const CONTROLS = "button, a, input, textarea, select, label, summary, [role=button], [role=tab], [contenteditable], [tabindex], .giz-app-card, .giz-product-card, .giz-dock-item";
   const MAXMASK = 8;
   const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const now = () => performance.now();
@@ -144,6 +144,7 @@
     if (!worker) return;
     const vw = innerWidth, vh = innerHeight, ledges = [];
     for (const R of recs) {
+      if (!R.box.isConnected) continue;
       const r = R.box.getBoundingClientRect();
       R.rect = r;
       if (!(r.width >= MIN[R.kind] && r.height > 8 && r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw)) continue;
@@ -287,7 +288,12 @@
       canvas.classList.remove("giz-snow-layer--off");
       layoutKey = "";
       scan();
-      mo = mo || new MutationObserver(() => { clearTimeout(scanTimer); scanTimer = setTimeout(scan, 120); });
+      // a block with snow taken out (the home hero's next slide) is matched with the one put in its place at
+      // once, so its snow never leaves; anything else is looked at after a short pause
+      mo = mo || new MutationObserver(() => {
+        clearTimeout(scanTimer);
+        if (recs.some((R) => !R.box.isConnected)) scan(); else scanTimer = setTimeout(scan, 120);
+      });
       mo.observe(document.body, { childList: true, subtree: true });
       addEventListener("pointermove", onMove, { passive: true });
       addEventListener("pointerdown", onDown, true);
@@ -328,7 +334,6 @@
       if (failed && canvas) { canvas.remove(); canvas = null; worker = null; }
     },
     pause, resume,
-    shake(x, y) { if (running) post({ t: "shake", x, y }); },
     blizzard() { post({ t: "blizzard" }); },
     speed(v) { post({ t: "speed", v }); },
     season(v) { if (v !== undefined) { season = v; post({ t: "season", v }); } return season; },

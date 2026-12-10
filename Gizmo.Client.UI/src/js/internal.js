@@ -1848,7 +1848,7 @@ window.setDocumentDirection = function setDocumentDirection(direction) {
             theme.season(computed.getPropertyValue("--giz-season"));
         },
 
-        // "newyear" or nothing: snow, frost, the garland and the snow globe (snow.js).
+        // "newyear" or nothing: snow, frost and the garland (snow.js).
         season: function (value) {
             const on = String(value || "").trim().replace(/["']/g, "").toLowerCase() === "newyear";
 
@@ -2298,11 +2298,4 @@ window.grafitScroller = {
         state.track.removeEventListener("scroll", state.edges);
         delete root._gizScroller;
     },
-};
-
-// The snow globe button in the top bar (SnowGlobeButton): the New Year mode's snow whirls up (snow.js).
-window.grafitSnowShake = function grafitSnowShake() {
-    if (window.grafitSnow) {
-        window.grafitSnow.shake();
-    }
 };

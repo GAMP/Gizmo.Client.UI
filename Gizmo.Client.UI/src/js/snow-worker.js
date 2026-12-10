@@ -21,7 +21,7 @@ const AREA = 5, ATLAS = 4, FPS = 60;
 const HEAT_CELL = 8, MAXSEG = 24, MAXBALLS = 18, GRAVITY = 1600, SHATTER = 950;
 
 let REDUCED = false;
-let season = 240, storm = 0, lastStorm = 0, garlandOn = true, gx = 0, gy = 0, speed = 1;
+let season = 240, garlandOn = true, speed = 1;
 let heat = null, heatW = 0, heatH = 0, heatBuf = null, heatOn = false, heatDirty = false;
 let ledges = [], eaves = [], masks = [], curtain = false;
 const byId = new Map(), freeRows = [];
@@ -559,14 +559,6 @@ function landing(x, y0, y1) {
   return null;
 }
 
-function swirl(o, dt) {
-  if (storm <= 0) return;
-  const dx = o.x - gx, dy = o.y - gy, d = Math.hypot(dx, dy) + 70;
-  const k = 300 * storm * storm * Math.min(1, 560 / d);
-  o.x += (-dy / d * k + Math.sin(o.y * 0.011 + time * 1.3) * 55 * storm) * dt;
-  o.y += (dx / d * k * 0.8 - 36 * storm) * dt;
-}
-
 const windAt = (t) => 9 * Math.sin(t * 0.045) + 5 * Math.sin(t * 0.11 + 1.7) + 3 * Math.sin(t * 0.31 + 0.4);
 
 function stepFlakes(dt) {
@@ -580,9 +572,8 @@ function stepFlakes(dt) {
     f.vx *= 1 - Math.min(1, 1.6 * dt);
     const y0 = f.y;
     f.x += (wind * depth + Math.sin(time * f.sf + f.ph) * f.sw + f.vx) * dt;
-    f.y += f.vy * dt * (1 - 0.6 * storm);
+    f.y += f.vy * dt;
     f.ang += f.spin * dt; f.tum += f.tumv * dt;
-    if (storm > 0) swirl(f, dt);
     if (f.layer === "mid") { const L = landing(f.x, y0, f.y); if (L && rnd() < L.k.catch) { deposit(L, f.x, AREA * speed); continue; } }
     if (f.y > vh + 50 || f.x < -160 || f.x > vw + 160) continue;
     flakes[w++] = f;
@@ -592,20 +583,12 @@ function stepFlakes(dt) {
   for (let k = 0; k < bits.length; k++) {
     const b = bits[k], y0 = b.y;
     b.ang += b.spin * dt; b.tum += b.tumv * dt;
-    if (b.glitter) {
-      b.vy += 18 * dt; b.vx *= 1 - Math.min(1, 1.2 * dt); b.vy *= 1 - Math.min(1, 1.2 * dt);
-      b.x += b.vx * dt; b.y += b.vy * dt; swirl(b, dt); b.life -= dt;
-      b.a = Math.min(1, b.life / 1.5) * (0.35 + 0.65 * Math.max(0, Math.sin(time * 7 + b.ph * 6.283)));
-      if (b.life > 0) bits[w++] = b;
-      continue;
-    }
-    b.vy += (b.globe ? 55 : b.clump ? 900 : 150) * dt;
-    b.vx *= 1 - Math.min(1, (b.globe ? 1.6 : b.clump ? 1.2 : 2.8) * dt);
-    b.vy *= 1 - Math.min(1, (b.globe ? 1.5 : b.clump ? 0.3 : 2.2) * dt);
+    b.vy += (b.clump ? 900 : 150) * dt;
+    b.vx *= 1 - Math.min(1, (b.clump ? 1.2 : 2.8) * dt);
+    b.vy *= 1 - Math.min(1, (b.clump ? 0.3 : 2.2) * dt);
     b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
-    if (b.globe) { b.x += (Math.sin(time * 0.9 + b.size) * 14 + windAt(time) * 0.6) * dt; swirl(b, dt); }
     if (!b.clump) { b.a = Math.max(0, 0.75 * b.life / 1.3); if (b.life > 0) bits[w++] = b; continue; }
-    if (b.vy > 0 && (!b.globe || storm < 0.55)) { const L = landing(b.x, y0, b.y); if (L) { deposit(L, b.x, b.area === undefined ? 3 : b.area); continue; } }
+    if (b.vy > 0) { const L = landing(b.x, y0, b.y); if (L) { deposit(L, b.x, 3); continue; } }
     if (b.y <= vh + 10) bits[w++] = b;
   }
   bits.length = w;
@@ -663,34 +646,6 @@ function stepBlizzard(dt) {
     deep[w++] = f;
   }
   deep.length = w;
-}
-
-// ---------------------------------------------------------------- the snow globe
-function globe(cx, cy) {
-  if (REDUCED) return;
-  lastStorm = now();
-  storm = 1;
-  gx = cx === undefined ? vw * 0.5 : cx; gy = cy === undefined ? vh * 0.45 : cy;
-  let total = 0, count = 0;
-  for (const L of ledges) if (L.live && L.h) for (let i = 0; i < L.n; i++) total += L.h[i] * L.cell;
-  const per = Math.max(6, total / 700);
-  for (const L of ledges) {
-    if (!L.live || !L.h) continue;
-    for (let i = 0; i < L.n; i++) {
-      const v = L.h[i];
-      if (v < 0.15) continue;
-      let c = v * L.cell / per;
-      const x = L.rect.left + i * L.cell;
-      while (c > 0) {
-        if (rnd() < c) { bits.push(bit(x + (rnd() - 0.5) * L.cell, topOf(L, x) - rnd() * v, (rnd() - 0.5) * 260, -(200 + rnd() * 460), 11 + rnd() * 10, true, { globe: true, area: per, life: 60 })); count++; }
-        c -= 1;
-      }
-      L.h[i] = 0;
-    }
-    L.dirty = L.active = true;
-  }
-  for (; count < 260; count++) bits.push(bit(rnd() * vw, vh * (0.2 + rnd() * 0.75), (rnd() - 0.5) * 260, -(120 + rnd() * 380), 11 + rnd() * 10, true, { globe: true, area: 1.5, life: 60 }));
-  for (let i = 0; i < 110; i++) bits.push(bit(gx + (rnd() - 0.5) * 560, gy + (rnd() - 0.5) * 380, (rnd() - 0.5) * 320, -rnd() * 320, 6 + rnd() * 5, false, { glitter: true, life: 3 + rnd() * 4, ph: rnd(), idx: 3 + 4 * Math.floor(rnd() * 4) }));
 }
 
 // ---------------------------------------------------------------- snowballs
@@ -1189,7 +1144,6 @@ function drawFrame() {
 function step(dt) {
   time += dt;
   season += dt * speed;
-  storm = Math.max(0, storm - dt / 6);
   cool(dt);
   stepFlakes(dt);
   twinkle();
@@ -1278,7 +1232,6 @@ self.onmessage = (e) => {
     case "roll": if (!REDUCED) grab(newBall(m.x, m.y, 7)); return;
     case "release": release(m.trail || [], m.at); return;
     case "blizzard": wake(); blizzard(); return;
-    case "shake": wake(); if (now() - lastStorm > 1500) globe(m.x, m.y); return;
     case "clearBalls": hand.ball = null; balls.length = 0; chunks.length = 0; return;
     case "speed": speed = m.v; return;
     case "season": season = m.v; frostDirty = decoDirty = true; return;
