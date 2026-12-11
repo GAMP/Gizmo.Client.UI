@@ -69,9 +69,14 @@
             font-size: 3.4rem;
             letter-spacing: -0.03em;
             color: $ac-ink;
+            @include giz-figure(3.4rem, "\2022\2022\2022\2022", flex-start);
 
             i { font-size: 0.7em; }
         }
+
+        .giz-root--figures-hidden & b { @include giz-figure-hidden; }
+
+        .giz-root--figures-revealed & b { @include giz-figure-revealed; }
 
         small {
             font-size: 1.25rem;
@@ -154,7 +159,12 @@
             @include ac-num;
             font-size: 1.6rem;
             color: $ac-ink;
+            @include giz-figure(1.6rem, "\2022\2022\2022", flex-start);
         }
+
+        .giz-root--figures-hidden & b { @include giz-figure-hidden; }
+
+        .giz-root--figures-revealed & b { @include giz-figure-revealed; }
     }
 
     &__open {

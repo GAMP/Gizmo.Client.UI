@@ -94,20 +94,15 @@
             line-height: 1.1;
             white-space: nowrap;
 
+            @include giz-figure(2.2rem, "\2022\2022\2022\2022\2022", flex-start);
+
             i { font-size: 2rem; }
 
-            .giz-root--figures-hidden & {
-                font-size: 0;
+            &::after { color: rgba(var(--giz-white-rgb), 0.6); }
 
-                > * { display: none; }
+            .giz-root--figures-hidden & { @include giz-figure-hidden; }
 
-                &::after {
-                    content: "\2022\2022\2022\2022\2022";
-                    font-size: 2.2rem;
-                    letter-spacing: 0.2em;
-                    color: rgba(var(--giz-white-rgb), 0.6);
-                }
-            }
+            .giz-root--figures-revealed & { @include giz-figure-revealed; }
         }
     }
 

@@ -25,7 +25,12 @@
             font-size: 2.8rem;
             color: $ac-ink;
             white-space: nowrap;
+            @include giz-figure(2.8rem, "\2022\2022\2022\2022", flex-start);
         }
+
+        .giz-root--figures-hidden & b { @include giz-figure-hidden; }
+
+        .giz-root--figures-revealed & b { @include giz-figure-revealed; }
     }
 
     &__pts {

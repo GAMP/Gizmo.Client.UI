@@ -1454,8 +1454,47 @@ window.teardownInputLayoutWatch = function teardownInputLayoutWatch() {
     _layoutWatchLast = null;
 };
 
+// The shop lays its cards out in lines of as many as fit its products column at the card's
+// smallest width (--giz-shop-card-min); the page caps that by the club's maximum. A line that
+// does not fit would wrap inside its chunk and leave a hole after every few cards.
+let _shopColumnsObserver = null;
+let _shopColumnsElement = null;
+
+window.watchShopColumns = function watchShopColumns(element, dotNetRef, callbackName) {
+    window.unwatchShopColumns(_shopColumnsElement);
+
+    if (!element) return;
+
+    _shopColumnsElement = element;
+
+    let reported = 0;
+
+    _shopColumnsObserver = new ResizeObserver(() => {
+        const style = getComputedStyle(element);
+        const min = parseFloat(style.getPropertyValue("--giz-shop-card-min")) || 180;
+        const gap = parseFloat(style.getPropertyValue("--giz-shop-card-gap")) || 16;
+        const width = element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        const columns = Math.max(1, Math.floor((width + gap) / (min + gap)));
+
+        if (columns === reported) return;
+
+        reported = columns;
+        dotNetRef.invokeMethodAsync(callbackName, columns).catch(() => window.unwatchShopColumns(element));
+    });
+
+    _shopColumnsObserver.observe(element);
+};
+
+window.unwatchShopColumns = function unwatchShopColumns(element) {
+    if (_shopColumnsObserver === null || element !== _shopColumnsElement) return;
+
+    _shopColumnsObserver.disconnect();
+    _shopColumnsObserver = null;
+    _shopColumnsElement = null;
+};
+
 // The rail clips and scrolls its quick-launch list, so an item's tooltip is fixed and placed
-// beside the item it belongs to, inside the window.
+// beside the item it belongs to, level with its middle, inside the window.
 document.addEventListener("mouseover", function placeDockTooltip(event) {
     const item = event.target instanceof Element ? event.target.closest(".giz-left-panel .giz-dock-item") : null;
     const tip = item ? item.querySelector(".giz-dock-item-tooltip-wrapper") : null;
@@ -1464,10 +1503,25 @@ document.addEventListener("mouseover", function placeDockTooltip(event) {
 
     const itemBox = item.getBoundingClientRect();
     const railBox = item.closest(".giz-left-panel").getBoundingClientRect();
-    const top = Math.max(8, Math.min(itemBox.top, window.innerHeight - tip.offsetHeight - 8));
+    const middle = itemBox.top + itemBox.height / 2 - tip.offsetHeight / 2;
+    const top = Math.max(8, Math.min(middle, window.innerHeight - tip.offsetHeight - 8));
 
     tip.style.setProperty("--giz-dock-tip-top", top + "px");
     tip.style.setProperty("--giz-dock-tip-left", railBox.right + "px");
+}, true);
+
+// The rail clips, so a section's name is fixed and placed beside its item, level with its middle.
+document.addEventListener("mouseover", function placeRailTooltip(event) {
+    const link = event.target instanceof Element ? event.target.closest(".giz-left-panel .giz-header__modules-menu-item > a") : null;
+    const tip = link ? link.querySelector(".giz-rail-tip") : null;
+
+    if (!tip) return;
+
+    const linkBox = link.getBoundingClientRect();
+    const railBox = link.closest(".giz-left-panel").getBoundingClientRect();
+
+    tip.style.setProperty("--giz-rail-tip-top", (linkBox.top + linkBox.height / 2 - tip.offsetHeight / 2) + "px");
+    tip.style.setProperty("--giz-rail-tip-left", railBox.right + "px");
 }, true);
 
 // An executable's icon is cut round only when it is a picture with its own background
@@ -1789,6 +1843,26 @@ window.setDocumentDirection = function setDocumentDirection(direction) {
             if (surface) {
                 theme.loginSurface(surface);
             }
+
+            // `:root { --giz-season: newyear; }` turns the New Year mode on (snow.js); without it, off.
+            theme.season(computed.getPropertyValue("--giz-season"));
+        },
+
+        // "newyear" or nothing: snow, frost and the garland (snow.js).
+        season: function (value) {
+            const on = String(value || "").trim().replace(/["']/g, "").toLowerCase() === "newyear";
+
+            if (on) {
+                root.setAttribute("data-giz-season", "newyear");
+            } else {
+                root.removeAttribute("data-giz-season");
+            }
+
+            if (window.grafitSnow) {
+                window.grafitSnow.want(on);
+            }
+
+            return on;
         },
 
         // "solid" or "glass": whether the sign-in screen's fields and cards let the picture

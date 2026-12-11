@@ -1,0 +1,23 @@
+//============= New Year season ===============//
+
+// `:root { --giz-season: newyear; }` in the club's CSS turns the New Year mode on (snow.js draws it on
+// a canvas of its own).
+
+// The canvas snow.js hands to its worker: over the shell, under dialogs.
+.giz-snow-layer {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: $snow-index;
+
+    &--off {
+        display: none;
+    }
+}
+
+// While a snowball is held, dragging it does not select the page's text.
+html[data-giz-snow-hold] {
+    user-select: none;
+}

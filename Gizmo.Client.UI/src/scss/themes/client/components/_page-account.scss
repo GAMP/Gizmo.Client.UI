@@ -54,7 +54,12 @@ $ac-line-2: var(--giz-glass-11);
         flex-direction: column;
         gap: $ac-g;
         animation: giz-rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+
+        .giz-root--steady & { animation: none; }
     }
+
+    // From one tab to another the frame stays put and only the tab's content comes in.
+    .giz-root--steady &__body { animation: giz-page-in 0.22s cubic-bezier(0.25, 0.46, 0.45, 0.94) both; }
 
     // ── figures: balance, points and time, as tiles ──────────────────────
     &__stats {
@@ -119,22 +124,19 @@ $ac-line-2: var(--giz-glass-11);
             b { grid-column: 1 / 3; }
         }
 
-        // The HUD's eye hides the money, the points and the time here too.
-        .giz-root--figures-hidden &--money b,
-        .giz-root--figures-hidden &--points b,
-        .giz-root--figures-hidden &--time b {
-            font-size: 0;
+        // The HUD's eye hides the money, the points and the time here too, the same way.
+        b { @include giz-figure(clamp(2.2rem, 1.6rem + 0.6vw, 2.8rem), "\2022\2022\2022\2022\2022", flex-start); }
 
-            > * { display: none; }
+        .giz-root--figures-hidden & b { @include giz-figure-hidden; }
 
-            &::after {
-                content: "\2022\2022\2022\2022\2022";
-                font-size: clamp(2.2rem, 1.6rem + 0.6vw, 2.8rem);
-                letter-spacing: 0.2em;
-                color: var(--giz-text-3);
-            }
-        }
+        .giz-root--figures-revealed & b { @include giz-figure-revealed; }
     }
+
+    &__credit-sum { @include giz-figure(1.25rem, "\2022\2022\2022", flex-start); }
+
+    .giz-root--figures-hidden &__credit-sum { @include giz-figure-hidden; }
+
+    .giz-root--figures-revealed &__credit-sum { @include giz-figure-revealed; }
 
     &__credit {
         display: flex;

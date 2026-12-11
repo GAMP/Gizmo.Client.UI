@@ -24,7 +24,7 @@
                     </GizScroller>
                 </div>
             </div>
-            <div class="giz-shop__products__body giz-scrollbar--v">
+            <div class="giz-shop__products__body giz-scrollbar--v" @ref="_body">
                 @if (!string.IsNullOrEmpty(ViewState.SearchPattern))
                 {
                     <div class="giz-section">
@@ -53,7 +53,7 @@
                     <div class="giz-section" @key="productGroup.Key">
                         <ProductsIndexSectionHeader ProductGroupId="@productGroup.Key" />
                         <div class="giz-section__body">
-                            <ProductVirtualizedCards @key="productGroup.Key" Items="productGroup" ColumnsCount="ClientInterfaceOptions.CurrentValue.ProductsPageMaxItemsPerRow" OwnPrices="@OwnPrices" />
+                            <ProductVirtualizedCards @key="productGroup.Key" Items="productGroup" ColumnsCount="@Columns" OwnPrices="@OwnPrices" />
                         </div>
                     </div>
                 }

@@ -49,6 +49,8 @@ namespace Gizmo.Client.UI.Components
         private AnimationEventInterop? _animationEventInterop;
 
         private bool _expanded;
+        private TaskCompletionSource? _rendered;
+        private static readonly TimeSpan _renderTimeout = TimeSpan.FromMilliseconds(500);
 
         private bool _slideInComplete = false;
         private bool _slideOutComplete = false;
@@ -89,6 +91,15 @@ namespace Gizmo.Client.UI.Components
         {
             _shouldRender = true;
             return InvokeAsync(StateHasChanged);
+        }
+
+        private async Task RerenderAndWait()
+        {
+            var rendered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            _rendered = rendered;
+            await Rerender();
+            await Task.WhenAny(rendered.Task, Task.Delay(_renderTimeout));
+            _rendered = null;
         }
 
         /// <summary>
@@ -215,7 +226,7 @@ namespace Gizmo.Client.UI.Components
             try
             {
                 _expanded = !_expanded;
-                await Rerender();
+                await RerenderAndWait();
                 await RequestMeasuredSize();
             }
             finally
@@ -552,6 +563,7 @@ namespace Gizmo.Client.UI.Components
             else
             {
                 _shouldRender = false;
+                _rendered?.TrySetResult();
             }
 
             await base.OnAfterRenderAsync(firstRender);

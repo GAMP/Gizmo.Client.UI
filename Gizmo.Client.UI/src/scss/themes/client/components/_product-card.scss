@@ -1,7 +1,8 @@
 //============= Product Card ===============//
 //
 
-$pc-img-h:    18rem;                                    // image and panel height
+$pc-img-h:    18rem;                                    // empty picture box height
+$pc-img-max-h: 46rem;                                   // a very tall picture stops here, whole
 $pc-r:        2rem;                                     // card radius
 $pc-ink:      var(--giz-ink);
 $pc-ink-2:    var(--giz-text-2);
@@ -51,21 +52,26 @@ $giz-image-bg: radial-gradient(120% 120% at 50% 0%, rgba(var(--giz-accent-rgb), 
             grid-template-rows: min-content 1fr;
         }
 
+        // The club's picture whole, at its own proportions: the box is as tall as the picture at
+        // the card's width (never shorter than an empty box), and a picture shorter than the
+        // tallest one in its line stands in the middle of the box.
         &__image,
         &__image--time {
             position: relative;
             display: flex;
             align-items: center;
             justify-content: center;
-            height: $pc-img-h;
+            min-height: $pc-img-h;
             max-width: 100%;
             overflow: hidden;
             background: $giz-image-bg;
 
             img {
+                display: block;
                 width: 100%;
-                height: 100%;
-                object-fit: cover;
+                height: auto;
+                max-height: $pc-img-max-h;
+                object-fit: contain;
             }
 
             .giz-default-image,
@@ -100,10 +106,14 @@ $giz-image-bg: radial-gradient(120% 120% at 50% 0%, rgba(var(--giz-accent-rgb), 
             .giz-time-product-host-groups,
             .giz-product-card__host-group { order: 3; }
 
+            // Money and the points way: on one line while they fit, the points way under the
+            // money when they do not, never cut.
             .giz-product-card__price {
                 display: flex;
+                flex-wrap: wrap;
                 align-items: baseline;
-                gap: 0.5rem;
+                column-gap: 0.5rem;
+                row-gap: 0.3rem;
                 white-space: nowrap;
                 color: $pc-ink;
                 font-family: $font-family-numeric-theme-client;
@@ -112,8 +122,14 @@ $giz-image-bg: radial-gradient(120% 120% at 50% 0%, rgba(var(--giz-accent-rgb), 
                 line-height: 1.1;
                 font-variant-numeric: tabular-nums;
 
+                .giz-product-card__price__alt {
+                    display: inline-flex;
+                    align-items: baseline;
+                    gap: 0.5rem;
+                }
+
                 // "or" / "and" between money and points is a connective, not a value.
-                span + span:not(.giz-product-card__price__points) {
+                .giz-product-card__price__or {
                     color: $pc-ink-3;
                     font-family: $font-family-text-theme-client;
                     font-size: 1.2rem;
@@ -121,8 +137,6 @@ $giz-image-bg: radial-gradient(120% 120% at 50% 0%, rgba(var(--giz-accent-rgb), 
                 }
 
                 .giz-product-card__price__points {
-                    overflow: hidden;
-                    text-overflow: ellipsis;
                     color: var(--giz-accent);
                 }
 
@@ -253,6 +267,36 @@ $giz-image-bg: radial-gradient(120% 120% at 50% 0%, rgba(var(--giz-accent-rgb), 
         min-width: 0;
         height: 100%;
     }
+}
+
+// In the shop's lines (.giz-shop-grid) and the related products on a product page a card spans
+// three rows of its line and its parts take them - the picture, the words, the button - so they
+// stand level with the cards beside it.
+.giz-shop-grid > .giz-product-card,
+.giz-product-page__related-row > .giz-product-card {
+    grid-row: span 3;
+    display: grid;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+
+    .giz-product-card__content {
+        grid-row: 1 / -1;
+        grid-template-rows: subgrid;
+        row-gap: 0;
+        height: auto;
+    }
+
+    .giz-product-card__content__top {
+        grid-row: 1 / span 2;
+        grid-template-rows: subgrid;
+        row-gap: 0;
+    }
+
+    .giz-product-card__content__image { grid-row: 1; }
+
+    .giz-product-card__content__details { grid-row: 2; }
+
+    .giz-product-card__content__footer { grid-row: 3; }
 }
 
 // PC groups on a time package

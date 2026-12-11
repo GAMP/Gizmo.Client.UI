@@ -24,11 +24,11 @@
                     <div class="giz-jersey__contacts" title="@GrafitLocalization.GetString(GrafitResourceKeys.SHELL_ACCOUNT_CONTACTS_NOTE)">
                         @if (HasEmail)
                         {
-                            <span><i class="ph-bold ph-envelope-simple"></i>@EmailText</span>
+                            <span><i class="ph-bold ph-envelope-simple"></i><span class="giz-jersey__contact">@EmailText</span></span>
                         }
                         @if (HasPhone)
                         {
-                            <span><i class="ph-bold ph-phone"></i>@PhoneText</span>
+                            <span><i class="ph-bold ph-phone"></i><span class="giz-jersey__contact">@PhoneText</span></span>
                         }
                     </div>
                     <button type="button" class="giz-jersey__key" @onclick="ChangePassword">
@@ -57,7 +57,7 @@
                                 }
                                 else
                                 {
-                                    @CreditLimitText
+                                    <span class="giz-account__credit-sum">@CreditLimitText</span>
                                 }
                             </span>
                             <span class="giz-account__credit-part">
@@ -68,7 +68,7 @@
                                 }
                                 else
                                 {
-                                    @CreditLimitText
+                                    <span class="giz-account__credit-sum">@CreditLimitText</span>
                                 }
                             </span>
                         }
@@ -78,7 +78,7 @@
                         }
                         else
                         {
-                            <span>@CreditLimitText</span>
+                            <span class="giz-account__credit-sum">@CreditLimitText</span>
                         }
                     </span>
                 }

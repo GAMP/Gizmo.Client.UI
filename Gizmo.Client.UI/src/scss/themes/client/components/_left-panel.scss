@@ -161,6 +161,22 @@ $giz-rail-gap: 0.8rem;
     flex-shrink: 0;
 }
 
-.giz-left-panel .giz-header__modules-menu-item > a > span {
-    display: none;
+// The section's name beside the rail, styled as the top bar's tooltips. The rail clips, so it is
+// fixed and internal.js (placeRailTooltip) puts it level with its item.
+.giz-left-panel .giz-header__modules-menu-item > a > .giz-rail-tip {
+    display: block;
+    position: fixed;
+    top: var(--giz-rail-tip-top, 0);
+    left: var(--giz-rail-tip-left, 0);
+    margin-left: 0.8rem;
+    @include giz-tooltip-face;
+    opacity: 0;
+    translate: -0.4rem 0;
+    transition: opacity 0.15s, translate 0.15s;
+    z-index: 700;
+}
+
+.giz-left-panel .giz-header__modules-menu-item > a:hover > .giz-rail-tip {
+    opacity: 1;
+    translate: 0 0;
 }

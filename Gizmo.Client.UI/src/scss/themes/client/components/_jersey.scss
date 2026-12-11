@@ -91,6 +91,17 @@
         i { opacity: 0.7; }
     }
 
+    // The HUD's eye hides the contacts as it hides the figures.
+    &__contact {
+        @include giz-figure(1.45rem, "\2022\2022\2022\2022\2022", flex-start);
+
+        &::after { color: var(--giz-on-accent); }
+    }
+
+    .giz-root--figures-hidden &__contact { @include giz-figure-hidden; }
+
+    .giz-root--figures-revealed &__contact { @include giz-figure-revealed; }
+
     &__key {
         flex: none;
         height: 4.4rem;

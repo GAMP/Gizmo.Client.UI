@@ -15,7 +15,7 @@
             {
                 @foreach (var executable in ViewState.Executables)
                 {
-                    <MenuActiveApplicationCard Executable="@executable" />
+                    <MenuActiveApplicationCard @key="executable.ExecutableId" Executable="@executable" />
                 }
             }
             else

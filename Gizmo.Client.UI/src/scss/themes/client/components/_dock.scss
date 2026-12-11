@@ -16,10 +16,14 @@
         padding: 0 0.2rem;
         box-sizing: content-box;
 
-        // A shortcut on the rail, rested on: its game's cover, the name and a "Details" pill.
+        // A shortcut on the rail, rested on: its game's cover whole, as a small poster, and beside
+        // it the name over a "Details" pill. It slides out of the rail a little as it appears.
         &-tooltip {
-            width: 32rem;
-            overflow: hidden;
+            display: flex;
+            align-items: center;
+            gap: 1.4rem;
+            width: 30rem;
+            padding: 0.8rem 1.6rem 0.8rem 0.8rem;
             border-radius: 1.8rem;
             background: linear-gradient(180deg, rgba(var(--giz-glass-rgb), 0.97), rgba(var(--giz-glass-2-rgb), 0.985));
             backdrop-filter: blur(16px);
@@ -32,17 +36,26 @@
                 left: 0;
                 padding-top: 0.8rem;
                 visibility: hidden;
+                opacity: 0;
+                transform: translateX(-0.8rem);
+                transition: opacity 0.14s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.22s;
                 z-index: 50;
 
                 &--visible {
                     visibility: visible;
+                    opacity: 1;
+                    transform: none;
+                    transition: opacity 0.16s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
                 }
             }
 
             &__cover {
                 position: relative;
-                height: 11rem;
+                flex: none;
+                width: 7.2rem;
+                aspect-ratio: 2 / 3;
                 overflow: hidden;
+                border-radius: 1.1rem;
                 background: var(--giz-glass-3);
 
                 > *,
@@ -55,32 +68,43 @@
                     width: 100%;
                     height: 100%;
                     object-fit: cover;
-                    object-position: center 30%;
+                }
+
+                &::after {
+                    content: '';
+                    position: absolute;
+                    inset: 0;
+                    border-radius: inherit;
+                    box-shadow: inset 0 0 0 1px var(--giz-glass-8);
+                    pointer-events: none;
                 }
             }
 
             &__body {
+                min-width: 0;
+                flex: 1;
                 display: flex;
-                align-items: center;
-                justify-content: space-between;
-                gap: 1rem;
-                padding: 1.4rem 1.6rem 1.6rem;
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1.2rem;
             }
 
             &__name {
-                min-width: 0;
+                max-width: 100%;
                 overflow: hidden;
-                text-overflow: ellipsis;
-                white-space: nowrap;
+                display: -webkit-box;
+                -webkit-line-clamp: 2;
+                -webkit-box-orient: vertical;
                 font-family: $font-family-header-theme-client;
                 font-size: 1.6rem;
                 font-weight: 800;
+                line-height: 1.25;
                 color: var(--giz-text-1);
             }
 
             &__details {
                 flex: none;
-                height: 3.8rem;
+                height: 3.4rem;
                 display: inline-flex;
                 align-items: center;
                 gap: 0.6rem;

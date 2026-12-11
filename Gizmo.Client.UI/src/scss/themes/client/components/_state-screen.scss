@@ -3,6 +3,19 @@
 // own error and missing pages: the whole screen is one flat field in the accent (the danger
 // colour for a ban or an error), its words in the field's dark ink.
 
+// Standing screens (lock, out of order): how long the accent field shows, how long it takes to
+// fade, and one loop of the drift.
+$state-dim-after: 180s;
+$state-dim-length: 8s;
+$state-drift-loop: 480s;
+
+// The silhouette's ink, a registered colour so the fade can carry it inside a gradient.
+@property --giz-state-icon-ink {
+    syntax: "<color>";
+    inherits: false;
+    initial-value: transparent;
+}
+
 .giz-login-overlay--state {
     background: none;
     backdrop-filter: none;
@@ -44,14 +57,36 @@
         transform: translateY(-50%);
     }
 
+    // What happened, as a picture behind the words: a huge silhouette running off the bottom-right
+    // corner, strongest at its top-left edge and fading into the field. The shapes are drawn for
+    // the shell on a 512 grid; a club can swap one through --giz-state-icon.
     &__icon {
-        display: block;
-        font-size: clamp(6rem, 4.8vw, 9.2rem);
+        --giz-state-icon-ink: color-mix(in srgb, var(--giz-state-ink) 34%, transparent);
+        position: absolute;
+        right: -0.08em;
+        bottom: -0.2em;
+        width: 1em;
+        height: 1em;
+        font-size: clamp(56rem, 62vw, 120rem);
+        background: linear-gradient(140deg, var(--giz-state-icon-ink) 18%, transparent 72%);
+        -webkit-mask: var(--giz-state-icon) center / contain no-repeat;
+        mask: var(--giz-state-icon) center / contain no-repeat;
+        pointer-events: none;
     }
+
+    &__icon--lock { --giz-state-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='M144 226V182a112 112 0 0 1 224 0v44h-52v-44a60 60 0 0 0-120 0v44z'/%3E%3Cpath fill-rule='evenodd' d='M160 240h192a68 68 0 0 1 68 68v104a68 68 0 0 1-68 68H160a68 68 0 0 1-68-68V308a68 68 0 0 1 68-68zm80 88a16 16 0 0 1 32 0v64a16 16 0 0 1-32 0z'/%3E%3C/svg%3E"); }
+
+    &__icon--repair { --giz-state-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath transform='translate(256 256) rotate(-45)' d='M-212-34H46a100 100 0 0 1 186.5-4H140a38 38 0 0 0 0 76h92.5A100 100 0 0 1 46 34H-212a34 34 0 0 1 0-68z'/%3E%3C/svg%3E"); }
+
+    &__icon--ban { --giz-state-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath fill-rule='evenodd' d='M56 256a200 200 0 1 0 400 0a200 200 0 1 0-400 0zm52 0a148 148 0 1 0 296 0a148 148 0 1 0-296 0z'/%3E%3Crect x='96' y='230' width='320' height='52' transform='rotate(45 256 256)'/%3E%3C/svg%3E"); }
+
+    &__icon--error { --giz-state-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath fill-rule='evenodd' d='M228.2 76.2a32 32 0 0 1 55.6 0l182 320a32 32 0 0 1-27.8 47.8H74a32 32 0 0 1-27.8-47.8zM234 218a22 22 0 0 1 44 0v84a22 22 0 0 1-44 0zm-3 154a25 25 0 1 0 50 0a25 25 0 1 0-50 0z'/%3E%3C/svg%3E"); }
+
+    &__icon--lost { --giz-state-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath fill-rule='evenodd' d='M54 256a202 202 0 1 0 404 0a202 202 0 1 0-404 0zm48 0a154 154 0 1 0 308 0a154 154 0 1 0-308 0z'/%3E%3Cpath fill-rule='evenodd' transform='rotate(40 256 256)' d='M256 124l48 132-48 132-48-132zm-18 132a18 18 0 1 0 36 0a18 18 0 1 0-36 0z'/%3E%3C/svg%3E"); }
 
     &__title {
         max-width: 120rem;
-        margin: 3.4rem 0 3rem;
+        margin: 0 0 3rem;
         font-size: clamp(7.2rem, 7.1vw, 13.6rem);
         font-weight: 800;
         line-height: 0.94;
@@ -99,4 +134,66 @@
         font-variant-numeric: tabular-nums;
         color: color-mix(in srgb, var(--giz-state-ink) 66%, transparent);
     }
+
+    // Lock and out-of-order can stand for hours or days. The accent field is for the first minutes,
+    // to mark the PC in the hall; then it fades to the dark with the accent left in the words, and
+    // the words move a few pixels every minute, so no pixel holds one picture long enough for an
+    // OLED panel to keep it.
+    &--standing {
+        animation: giz-state-dim-field $state-dim-length ease $state-dim-after both;
+
+        .giz-state-screen__body { animation: giz-state-drift $state-drift-loop linear infinite; }
+
+        .giz-state-screen__title { animation: giz-state-dim-title $state-dim-length ease $state-dim-after both; }
+
+        .giz-state-screen__text { animation: giz-state-dim-text $state-dim-length ease $state-dim-after both; }
+
+        .giz-state-screen__host {
+            animation: giz-state-dim-host $state-dim-length ease $state-dim-after both,
+                giz-state-drift $state-drift-loop linear infinite;
+        }
+
+        .giz-state-screen__icon {
+            animation: giz-state-dim-icon $state-dim-length ease $state-dim-after both,
+                giz-state-drift $state-drift-loop linear infinite reverse;
+        }
+    }
+}
+
+@keyframes giz-state-dim-field {
+    from { background-color: var(--giz-state-bg); }
+    to { background-color: color-mix(in srgb, var(--giz-accent) 7%, var(--giz-bg-0)); }
+}
+
+@keyframes giz-state-dim-title {
+    from { color: var(--giz-state-ink); }
+    to { color: var(--giz-accent); }
+}
+
+@keyframes giz-state-dim-text {
+    from { color: color-mix(in srgb, var(--giz-state-ink) 74%, transparent); }
+    to { color: var(--giz-text-3); }
+}
+
+@keyframes giz-state-dim-host {
+    from { color: var(--giz-state-ink); }
+    to { color: color-mix(in srgb, var(--giz-ink) 34%, transparent); }
+}
+
+@keyframes giz-state-dim-icon {
+    from { --giz-state-icon-ink: color-mix(in srgb, var(--giz-state-ink) 34%, transparent); }
+    to { --giz-state-icon-ink: color-mix(in srgb, var(--giz-accent) 20%, transparent); }
+}
+
+// Eight places a minute apart, each reached in six seconds and then held.
+@keyframes giz-state-drift {
+    0%, 11.25% { translate: 0 0; }
+    12.5%, 23.75% { translate: 1.4rem -0.8rem; }
+    25%, 36.25% { translate: 2rem 0.6rem; }
+    37.5%, 48.75% { translate: 0.6rem 1.6rem; }
+    50%, 61.25% { translate: -1.2rem 1rem; }
+    62.5%, 73.75% { translate: -2rem -0.4rem; }
+    75%, 86.25% { translate: -0.8rem -1.6rem; }
+    87.5%, 98.75% { translate: 0.8rem -1.2rem; }
+    100% { translate: 0 0; }
 }

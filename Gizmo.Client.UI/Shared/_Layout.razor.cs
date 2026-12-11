@@ -82,8 +82,10 @@ namespace Gizmo.Client.UI.Shared
 
         private string RootClass => "giz-root"
             + (_figuresHidden ? " giz-root--figures-hidden" : _figuresToggled ? " giz-root--figures-revealed" : string.Empty)
+            + (_figuresTurning ? " giz-root--figures-turning" : string.Empty)
             + (_stage == AssemblyStage.Revealing ? " giz-root--assembling" : string.Empty)
-            + (_resumed ? " giz-root--resumed" : string.Empty);
+            + (_resumed ? " giz-root--resumed" : string.Empty)
+            + (_steady ? " giz-root--steady" : string.Empty);
 
         private string HudClass => _figuresHidden
             ? "giz-top-bar__hud giz-top-bar__hud--hidden"
@@ -124,6 +126,10 @@ namespace Gizmo.Client.UI.Shared
         private readonly ProgressLoading _progress = new();
         private bool _figuresHidden;
         private bool _figuresToggled;
+        private bool _figuresTurning;
+        private int _figuresTurn;
+        private string _location;
+        private bool _steady;
         private readonly ShellAssembly _assembly = new();
         private AssemblyStage _stage = AssemblyStage.Loading;
 
@@ -136,15 +142,62 @@ namespace Gizmo.Client.UI.Shared
         private static readonly TimeSpan BootShortest = TimeSpan.FromMilliseconds(900);
         private static readonly TimeSpan BootLongest = TimeSpan.FromSeconds(4);
         private static readonly TimeSpan AssemblyLength = TimeSpan.FromMilliseconds(1300);
+        private static readonly TimeSpan FiguresTurnLength = TimeSpan.FromMilliseconds(700);
 
         #endregion
 
         #region METHODS
 
-        private void ToggleFigures()
+        private async Task ToggleFigures()
         {
             _figuresHidden = !_figuresHidden;
             _figuresToggled = true;
+            _figuresTurning = true;
+
+            var turn = ++_figuresTurn;
+
+            await Task.Delay(FiguresTurnLength);
+
+            if (turn == _figuresTurn)
+                _figuresTurning = false;
+        }
+
+        private string LocationOf(string uri)
+        {
+            var location = NavigationManager.ToBaseRelativePath(uri);
+            var hash = location.IndexOf('#');
+
+            return hash < 0 ? location : location[..hash];
+        }
+
+        private static string PathOf(string location)
+        {
+            var query = location.IndexOf('?');
+
+            return query < 0 ? location : location[..query];
+        }
+
+        private static string SectionOf(string path)
+        {
+            var slash = path.IndexOf('/');
+
+            return slash < 0 ? path : path[..slash];
+        }
+
+        private static bool IsAccountPath(string path) =>
+            string.Equals(SectionOf(path), ClientRoutes.UserProfileRoute.TrimStart('/'), StringComparison.OrdinalIgnoreCase);
+
+        private static bool IsWithinAccount(string from, string to)
+        {
+            if (from is null)
+                return false;
+
+            var fromPath = PathOf(from);
+            var toPath = PathOf(to);
+
+            return !string.Equals(fromPath, toPath, StringComparison.OrdinalIgnoreCase)
+                && IsAccountPath(fromPath)
+                && IsAccountPath(toPath);
         }
 
         private async Task AssembleAsync()
@@ -179,8 +232,15 @@ namespace Gizmo.Client.UI.Shared
 
         private void OnLocationChanged(object sender, LocationChangedEventArgs e)
         {
+            var from = _location;
+            _location = LocationOf(e.Location);
+
+            if (string.Equals(from, _location, StringComparison.OrdinalIgnoreCase))
+                return;
+
             _resumed = false;
-            _playTransition = true;
+            _steady = IsWithinAccount(from, _location);
+            _playTransition = !_steady;
             _ = InvokeAsync(StateHasChanged);
         }
 
@@ -196,6 +256,7 @@ namespace Gizmo.Client.UI.Shared
                 _resumed = true;
             }
 
+            _location = LocationOf(NavigationManager.Uri);
             NavigationManager.LocationChanged += OnLocationChanged;
 
             this.SubscribeChange(HostOutOfOrderViewState);

@@ -178,6 +178,21 @@ a {
     }
 }
 
+// The face of the shell's tooltips (the top bar's, the rail's sections).
+@mixin giz-tooltip-face {
+    background: rgba(var(--giz-night-rgb), 0.97);
+    color: var(--giz-steel);
+    font-size: 1.15rem;
+    font-weight: 600;
+    font-family: $font-family-header-theme-client;
+    white-space: nowrap;
+    padding: 0.45rem 1rem;
+    border-radius: 0.7rem;
+    border: 1px solid var(--giz-glass-9);
+    box-shadow: 0 0.6rem 1.6rem rgba(var(--giz-black-rgb), 0.6);
+    pointer-events: none;
+}
+
 @mixin giz-scroll-fade($depth: 3.6rem) {
     mask-image: linear-gradient(to bottom, var(--giz-black) calc(100% - #{$depth}), transparent 100%);
     -webkit-mask-image: linear-gradient(to bottom, var(--giz-black) calc(100% - #{$depth}), transparent 100%);
@@ -214,10 +229,13 @@ a {
 }
 
 // A figure the guest hides: the digits blur away and dots settle in their place, keeping the
-// width; shown again, the digits come back out of the blur. $align places the dots.
+// width; shown again, the digits come back out of the blur. $align places the dots. Icons and
+// coloured parts inside the figure go with its digits.
 @mixin giz-figure($size: 1.5rem, $dots: "\2022\2022\2022", $align: center) {
     position: relative;
     transition: color 0.3s ease;
+
+    * { transition: color 0.3s ease, opacity 0.3s ease; }
 
     &::after {
         content: $dots;
@@ -237,9 +255,16 @@ a {
     }
 }
 
+// The blur runs only in the moments after the eye is pressed (--giz-figure-turn, set by
+// giz-root--figures-turning); a figure that mounts later just stands in its state.
 @mixin giz-figure-hidden {
     color: transparent;
-    animation: giz-figure-blur-out 0.45s ease;
+    animation: giz-figure-blur-out var(--giz-figure-turn, 0s) ease;
+
+    * { color: transparent; }
+
+    svg,
+    img { opacity: 0; }
 
     &::after {
         opacity: 1;
@@ -249,7 +274,7 @@ a {
 }
 
 @mixin giz-figure-revealed {
-    animation: giz-figure-blur-in 0.45s ease;
+    animation: giz-figure-blur-in var(--giz-figure-turn, 0s) ease;
 }
 
 @keyframes giz-figure-blur-out {
