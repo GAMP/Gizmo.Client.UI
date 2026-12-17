@@ -92,8 +92,12 @@ namespace Gizmo.Client.UI.Pages
         protected string BranchLead => IsCall
             ? GrafitLocalization.GetString(GrafitResourceKeys.SHELL_RECOVERY_CALL_LEAD)
             : IsPush
-                ? string.Empty
+                ? GrafitLocalization.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_PASSWORD_RECOVERY_PUSH_SUBTITLE))
                 : GrafitLocalization.GetString(GrafitResourceKeys.SHELL_RECOVERY_QR_LEAD);
+
+        protected string WaitGlyph => IsCall ? "ph-fill ph-phone-call" : "ph-fill ph-bell-ringing";
+
+        protected string WaitNumber => IsCall ? ViewState.CallPhoneNumber : PasswordRecoverySession.Destination;
 
         protected string WaitClass => ViewState.IsExpired ? "giz-signin__wait giz-signin__wait--expired" : "giz-signin__wait";
 
