@@ -57,6 +57,15 @@ namespace Gizmo.Client.UI.Services
             }, default, cancellationToken);
         }
 
+        public Task<AddDialogResult<EmptyComponentResult>> ShowChangeUsernameDialogAsync(CancellationToken cancellationToken = default)
+        {
+            return ShowDialogAsync<ChangeUsernameDialog>(new Dictionary<string, object>(), new DialogDisplayOptions()
+            {
+                Closable = false,
+                CloseOnClick = false
+            }, default, cancellationToken);
+        }
+
         public Task<AddDialogResult<EmptyComponentResult>> ShowChangePictureDialogAsync(CancellationToken cancellationToken = default)
         {
             return ShowDialogAsync<ChangePictureDialog>(new Dictionary<string, object>(), new DialogDisplayOptions()
