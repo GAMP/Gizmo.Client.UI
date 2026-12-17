@@ -32,6 +32,8 @@ namespace Gizmo.Client.UI.Pages.Registration
             ? nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_PASSWORD_RECOVERY_CALL_TITLE)
             : nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_PASSWORD_RECOVERY_PUSH_TITLE));
 
+        protected string WaitGlyph => ViewState.IsCall ? "ph-fill ph-phone-call" : "ph-fill ph-bell-ringing";
+
         protected string WaitClass => ViewState.IsExpired ? "giz-signin__wait giz-signin__wait--expired" : "giz-signin__wait";
 
         [Inject]

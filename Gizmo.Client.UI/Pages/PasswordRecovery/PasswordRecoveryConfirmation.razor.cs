@@ -92,7 +92,7 @@ namespace Gizmo.Client.UI.Pages
         protected string BranchLead => IsCall
             ? GrafitLocalization.GetString(GrafitResourceKeys.SHELL_RECOVERY_CALL_LEAD)
             : IsPush
-                ? ViewState.ConfirmationCodeMessage
+                ? string.Empty
                 : GrafitLocalization.GetString(GrafitResourceKeys.SHELL_RECOVERY_QR_LEAD);
 
         protected string WaitClass => ViewState.IsExpired ? "giz-signin__wait giz-signin__wait--expired" : "giz-signin__wait";
