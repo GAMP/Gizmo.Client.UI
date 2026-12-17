@@ -1091,20 +1091,43 @@
         color: var(--giz-text-1);
     }
 
+    // A call or a push being waited for: the way's glyph beside the server's instruction.
+    &__await {
+        display: flex;
+        align-items: center;
+        gap: 2rem;
+    }
+
+    &__await-glyph {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 6.4rem;
+        height: 6.4rem;
+        border-radius: 50%;
+        background: var(--giz-glass-4);
+        color: var(--giz-accent);
+        font-size: 3rem;
+    }
+
+    &__await-text {
+        margin: 0;
+        font-size: 1.7rem;
+        line-height: 1.45;
+        color: var(--giz-text-2);
+    }
+
+    // ... and a quiet line with the time left; red once it ran out.
     &__wait {
         display: inline-flex;
-        align-items: center;
-        gap: 1.2rem;
-        font-size: 1.7rem;
-        font-weight: 700;
-        color: var(--giz-text-2);
+        align-items: baseline;
+        gap: 1rem;
+        font-size: 1.6rem;
+        font-weight: 600;
+        color: var(--giz-text-3);
 
-        &::before {
-            content: '';
-            width: 1.2rem;
-            height: 1.2rem;
-            border-radius: 50%;
-            background: var(--giz-accent);
+        &--expired {
+            color: var(--giz-danger);
         }
     }
 
@@ -1118,6 +1141,15 @@
         font-weight: 700;
         color: var(--giz-text-2);
     }
+}
+
+// Recovery's ways (QR, call, push): a title such as "Confirmation on the phone" takes two lines rather
+// than an ellipsis.
+.giz-signin--recovery .giz-signin__title {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    text-wrap: balance;
 }
 
 // Registration's questions in the sign-in's own look. A question may take two lines; inside a pill
