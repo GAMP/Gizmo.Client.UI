@@ -337,14 +337,14 @@ namespace Gizmo.Client.UI.Pages.Registration
 
         private Task NavigateBackAsync()
         {
-            RegistrationSession.Clear();
-
             var route = RegistrationSession.Flow switch
             {
                 RegistrationFlow.Email => ClientRoutes.RegistrationEmailRoute,
                 RegistrationFlow.Sms   => ClientRoutes.RegistrationPhoneRoute,
                 _                      => ClientRoutes.RegistrationProvidersRoute
             };
+
+            RegistrationSession.ResetConfirmation();
 
             NavigationService.NavigateTo(route);
             return Task.CompletedTask;

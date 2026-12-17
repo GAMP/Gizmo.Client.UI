@@ -26,6 +26,14 @@ namespace Gizmo.Client.UI.Pages.Registration
 
         protected string TimerText => $"{ViewState.SecondsLeft / 60}:{ViewState.SecondsLeft % 60:D2}";
 
+        protected bool IsWaiting => ViewState.IsCall || ViewState.IsPush;
+
+        protected string WaitTitle => LocalizationService.GetString(ViewState.IsCall
+            ? nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_PASSWORD_RECOVERY_CALL_TITLE)
+            : nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_PASSWORD_RECOVERY_PUSH_TITLE));
+
+        protected string WaitClass => ViewState.IsExpired ? "giz-signin__wait giz-signin__wait--expired" : "giz-signin__wait";
+
         [Inject]
         UserRegistrationConfirmationViewService UserRegistrationConfirmationViewService { get; set; }
 
@@ -42,6 +50,8 @@ namespace Gizmo.Client.UI.Pages.Registration
         {
             UserRegistrationConfirmationViewService.Reset();
         }
+
+        private void SelectOtherMethod() => UserRegistrationConfirmationViewService.SelectOtherMethod();
 
         private async Task RestartTimer()
         {

@@ -81,13 +81,23 @@ namespace Gizmo.Client.UI.Pages
 
         protected bool IsCall => ViewState.Action == PasswordRecoveryAction.Call;
 
+        protected bool IsPush => ViewState.Action == PasswordRecoveryAction.Push;
+
         protected string BranchTitle => IsCall
             ? GrafitLocalization.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_PASSWORD_RECOVERY_CALL_TITLE))
-            : GrafitLocalization.GetString(GrafitResourceKeys.SHELL_RECOVERY_QR_TITLE);
+            : IsPush
+                ? GrafitLocalization.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_PASSWORD_RECOVERY_PUSH_TITLE))
+                : GrafitLocalization.GetString(GrafitResourceKeys.SHELL_RECOVERY_QR_TITLE);
 
         protected string BranchLead => IsCall
             ? GrafitLocalization.GetString(GrafitResourceKeys.SHELL_RECOVERY_CALL_LEAD)
-            : GrafitLocalization.GetString(GrafitResourceKeys.SHELL_RECOVERY_QR_LEAD);
+            : IsPush
+                ? ViewState.ConfirmationCodeMessage
+                : GrafitLocalization.GetString(GrafitResourceKeys.SHELL_RECOVERY_QR_LEAD);
+
+        protected string WaitClass => ViewState.IsExpired ? "giz-signin__wait giz-signin__wait--expired" : "giz-signin__wait";
+
+        private void SelectOtherMethod() => PasswordRecoveryConfirmationViewService.SelectOtherMethod();
 
         protected string QrCardClass => ViewState.IsQrExpired
             ? "giz-signin__qr-card giz-signin__qr-card--expired"

@@ -1,6 +1,45 @@
 @namespace Gizmo.Client.UI.Pages.Registration
 @inherits CustomDOMComponentBase
 
+@if (IsWaiting)
+{
+    <LoginCard Modifier="giz-login-card--steps">
+        <CardBody>
+            <div class="giz-signin giz-signin--signup">
+                <div class="giz-signin__intro">
+                    <h1 class="giz-signin__title">@WaitTitle</h1>
+                    <p class="giz-signin__lead">@ViewState.ConfirmationCodeMessage</p>
+                </div>
+                @if (ViewState.HasError)
+                {
+                    <ErrorBlock Message="@ViewState.ErrorMessage" ShowIcon="true" Class="giz-login-error-block giz-signin__error" />
+                }
+                <div class="@WaitClass">
+                    @if (ViewState.IsExpired)
+                    {
+                        <span>@LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_REGISTRATION_REDIRECT_SESSION_EXPIRED))</span>
+                    }
+                    else
+                    {
+                        <span>@GrafitLocalization.GetString(GrafitResourceKeys.SHELL_RECOVERY_WAITING)</span>
+                        <b class="giz-signin__timer">@ViewState.TimerDisplay</b>
+                    }
+                </div>
+                <div class="giz-signin__links">
+                    <button type="button" class="giz-signin__link" @onclick="@SelectOtherMethod">
+                        <i class="ph-bold ph-arrows-left-right"></i>
+                        <span>@LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_REGISTRATION_SELECT_OTHER_METHOD))</span>
+                    </button>
+                </div>
+            </div>
+        </CardBody>
+        <CardFooter>
+            <InputLanguageMenu />
+        </CardFooter>
+    </LoginCard>
+}
+else
+{
 <LoginCard Modifier="giz-login-card--steps">
     <CardBody>
         <div class="giz-signin giz-signin--signup">
@@ -41,3 +80,4 @@
         <InputLanguageMenu />
     </CardFooter>
 </LoginCard>
+}
