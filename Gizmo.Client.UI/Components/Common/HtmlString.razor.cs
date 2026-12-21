@@ -18,6 +18,7 @@ namespace Gizmo.Client.UI.Components
         [Parameter] public Dictionary<string, object> ContentParameters { get; set; } = new();
 
         private MarkupString _htmlContent;
+        private string _commandsRanFor;
 
         private const string CommandPattern = @"(?<name>_\w+)=(?<quote>['""])(?<value>.*?)\k<quote>";
         private readonly HashSet<string> _supportedCommands = new()
@@ -29,8 +30,10 @@ namespace Gizmo.Client.UI.Components
 
         protected override async Task OnAfterRenderAsync(bool firstRender)
         {
-            if (firstRender)
+            if (Content != _commandsRanFor)
             {
+                _commandsRanFor = Content;
+
                 if (!string.IsNullOrEmpty(Content))
                 {
                     var regex = new Regex(CommandPattern, RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.Multiline);
@@ -51,7 +54,11 @@ namespace Gizmo.Client.UI.Components
                                 if (!string.IsNullOrWhiteSpace(functionParametersValue))
                                 {
                                     //Add the function parameters to the Client.UI parameters
-                                    ContentParameters.Add("Data", functionParametersValue);
+                                    ContentParameters["Data"] = functionParametersValue;
+                                }
+                                else
+                                {
+                                    ContentParameters.Remove("Data");
                                 }
 
                                 var functionName = GetFunctionName(commandValue.AsSpan());

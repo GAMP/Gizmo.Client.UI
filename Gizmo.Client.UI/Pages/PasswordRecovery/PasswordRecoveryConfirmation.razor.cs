@@ -42,6 +42,9 @@ namespace Gizmo.Client.UI.Pages
         {
             get
             {
+                if (!string.IsNullOrWhiteSpace(ViewState.ConfirmationCodeMessage))
+                    return ViewState.ConfirmationCodeMessage;
+
                 var destination = PasswordRecoverySession.Destination;
                 if (!string.IsNullOrWhiteSpace(destination))
                     return GrafitLocalization.GetString(GrafitResourceKeys.SHELL_RECOVERY_CODE_SENT_TO, destination.Trim());

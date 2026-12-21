@@ -86,33 +86,12 @@ namespace Gizmo.Client.UI.Pages
             return day.ToString(day.Year == today.Year ? "d MMMM" : "d MMMM yyyy", CultureInfo.CurrentCulture);
         }
 
-        private static bool PaidWithPoints(UserOrderViewState order) => order.TotalPointsPrice > 0 && order.Invoice is not null;
-
-        private static string FactsClass(UserOrderViewState order) => PaidWithPoints(order)
-            ? "giz-feed-order__facts giz-feed-order__facts--points"
-            : "giz-feed-order__facts";
-
-        private string Facts(UserOrderViewState order) => FactsOf(order, order.Invoice?.PaymentMethodNames);
-
-        private string PlainFacts(UserOrderViewState order) => FactsOf(order, WithoutPoints(order.Invoice?.PaymentMethodNames));
-
-        private string WithoutPoints(string names)
-        {
-            var points = LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_GEN_PAYMENT_METHOD_POINTS));
-            var tail = " & " + points;
-
-            if (string.IsNullOrEmpty(names) || names == points)
-                return null;
-
-            return names.EndsWith(tail, StringComparison.Ordinal) ? names[..^tail.Length] : names;
-        }
-
-        private string FactsOf(UserOrderViewState order, string paymentMethodNames)
+        private string Facts(UserOrderViewState order)
         {
             var parts = new List<string> { order.OrderDate.ToString("HH:mm", CultureInfo.CurrentCulture) };
 
-            if (!string.IsNullOrWhiteSpace(paymentMethodNames))
-                parts.Add(paymentMethodNames);
+            if (!string.IsNullOrWhiteSpace(order.Invoice?.PaymentMethodNames))
+                parts.Add(order.Invoice.PaymentMethodNames);
 
             if (order.Id > 0)
                 parts.Add(GrafitLocalization.GetString(GrafitResourceKeys.SHELL_ACCOUNT_ORDER_NUMBER, order.Id));

@@ -1,7 +1,9 @@
 //=============== Points display ================//
 // `:root { --giz-points-display: none; }` in the Manager's custom CSS (internal.js keeps it on
-// <html> as data-giz-points): a club without points sees no balance, price, award, way to pay or
-// reward in points anywhere in the shell.
+// <html> as data-giz-points): a club that does not use points takes them out of the interface -
+// balances, awards, rewards, "or N points" and paying with points. A price that is only in points
+// stays wherever it is shown (card, search, home, cart, checkout, purchases): such a good is still
+// sold for points, and without its price it would read as free.
 
 :root[data-giz-points="none"] {
     // Balances: the top bar (with the divider after it), the account card, the home wallet.
@@ -19,51 +21,28 @@
         grid-auto-columns: minmax(0, 1fr);
     }
 
-    // Home goods sold only for points have nothing to show without them.
-    .giz-home-pack:has(.giz-home-pack__pts),
-    .giz-home-good:has(.giz-home-good__pts) {
-        display: none;
-    }
-
-    // Goods: "or N points" beside a price, points-only prices, the award badge and line.
-    .giz-product-card__price__alt,
+    // Goods: "or N points" beside a money price (a points-only price has no "or"), the award badge
+    // and line.
+    .giz-product-card__price__alt:has(.giz-product-card__price__or),
     .giz-product-card-award-indicator,
-    .giz-peek__award,
-    .giz-home-hero__pts,
-    .giz-home-pack__pts,
-    .giz-home-good__pts,
-    .giz-home-cart__pts,
-    .giz-search-best__coin {
+    .giz-peek__award {
         display: none;
     }
 
-    // Cart and checkout: points totals, the cash-or-points choice, paying with points.
-    .giz-cart-line__points,
+    // Cart and checkout: the cash-or-points choice (a line starts as cash), the award, paying the
+    // whole order with points.
     .giz-cart-line__pay,
-    .giz-cart__plus,
-    .giz-cart__points,
-    .giz-cart__coin,
     .giz-cart__award,
-    .giz-buy__pts,
-    .giz-buy__seg-item--points,
-    .giz-buy__short--points,
-    .giz-buy__after--points {
+    .giz-buy__seg-item--points {
         display: none;
     }
 
-    // Purchases: points spent and earned, and the order's payment line told without them.
-    .giz-feed-order__facts--points,
-    .giz-feed-sum__pts,
+    // Purchases: points earned.
     .giz-feed-sum__fig--earned,
-    .giz-feed-order__pts,
     .giz-feed-order__earned,
     .giz-feed-order__award,
     .giz-feed-order__extra:not(:has(.giz-feed-order__note)) {
         display: none;
-    }
-
-    .giz-feed-order__facts--plain {
-        display: block;
     }
 
     // Progress: rewards in points, and a rewards row left with nothing else in it (:has() cannot
