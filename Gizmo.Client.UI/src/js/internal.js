@@ -1846,6 +1846,22 @@ window.setDocumentDirection = function setDocumentDirection(direction) {
 
             // `:root { --giz-season: newyear; }` turns the New Year mode on (snow.js); without it, off.
             theme.season(computed.getPropertyValue("--giz-season"));
+
+            // `:root { --giz-points-display: none; }` hides points everywhere (_points-display.scss).
+            theme.pointsDisplay(computed.getPropertyValue("--giz-points-display"));
+        },
+
+        // "none" or nothing: a club without points sees no balance, price, award or way to pay in points.
+        pointsDisplay: function (value) {
+            const hidden = String(value || "").trim().replace(/["']/g, "").toLowerCase() === "none";
+
+            if (hidden) {
+                root.setAttribute("data-giz-points", "none");
+            } else {
+                root.removeAttribute("data-giz-points");
+            }
+
+            return hidden;
         },
 
         // "newyear" or nothing: snow, frost and the garland (snow.js).

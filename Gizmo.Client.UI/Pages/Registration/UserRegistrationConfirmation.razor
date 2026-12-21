@@ -48,6 +48,10 @@ else
         <div class="giz-signin giz-signin--signup">
             <div class="giz-signin__intro">
                 <h1 class="giz-signin__title">@GrafitLocalization.GetString(GrafitResourceKeys.SHELL_SIGNUP_Q_CODE)</h1>
+                @if (!string.IsNullOrEmpty(ViewState.ConfirmationCodeMessage))
+                {
+                    <p class="giz-signin__lead">@ViewState.ConfirmationCodeMessage</p>
+                }
             </div>
             @if (ViewState.HasError)
             {

@@ -38,9 +38,9 @@
                         {
                             <button type="button" class="giz-news-reader__row" @key="@item.Id" @onclick="@(() => Select(item.Id))">
                                 <span class="giz-news-reader__thumb">
-                                    @if (!string.IsNullOrEmpty(item.ThumbnailUrl))
+                                    @if (ThumbnailOf(item) is { } thumbnail)
                                     {
-                                        <img src="@item.ThumbnailUrl" alt="" />
+                                        <img src="@thumbnail" alt="" />
                                     }
                                     else
                                     {

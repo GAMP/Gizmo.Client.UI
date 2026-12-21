@@ -17,7 +17,7 @@ else if (Segments is { Count: > 0 })
             @foreach (var segment in Segments)
             {
                 <button type="button" @key="segment.Kind"
-                        class="giz-buy__seg-item @(segment.IsOn ? "giz-buy__seg-item--on" : null) @(segment.IsShort ? "giz-buy__seg-item--short" : null)"
+                        class="@SegmentClass(segment)"
                         disabled="@Disabled"
                         @onclick="@(() => OnSegment.InvokeAsync(segment))">
                     <span class="giz-buy__seg-name">@segment.Name</span>

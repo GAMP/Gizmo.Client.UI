@@ -7,13 +7,13 @@
 
         @if (Hero == HeroKind.Banner && CurrentBanner is { } banner)
         {
-            <section class="giz-home-hero giz-home-hero--news" aria-label="@GrafitLocalization.GetString(GrafitResourceKeys.SHELL_HERO_PROMOS)" @key="@($"b{banner.Id}")">
+            <section @onmouseenter="HoldSlides" @onmouseleave="ReleaseSlides" class="giz-home-hero giz-home-hero--news" aria-label="@GrafitLocalization.GetString(GrafitResourceKeys.SHELL_HERO_PROMOS)" @key="@($"b{banner.Id}")">
                 <AdsCarouselItem @key="@banner.Id" AdvertisementId="@banner.Id" SimpleMode="true" />
             </section>
         }
         else if (Hero == HeroKind.App && CurrentHeroApp is { } app)
         {
-            <section class="giz-home-hero giz-home-hero--app" aria-label="@HeroAppCaption" @key="@($"a{app.ApplicationId}")">
+            <section @onmouseenter="HoldSlides" @onmouseleave="ReleaseSlides" class="giz-home-hero giz-home-hero--app" aria-label="@HeroAppCaption" @key="@($"a{app.ApplicationId}")">
                 <div class="giz-home-hero__bg">
                     <GizImage @key="app.ApplicationId" ImageType="Gizmo.UI.ImageType.Application" ImageId="@app.ImageId" ImageFitType="ImageFitType.Cover">
                         <EmptyResultPlaceholder><div class="giz-default-image"></div></EmptyResultPlaceholder>
@@ -59,7 +59,7 @@
         }
         else if (Hero == HeroKind.Product && CurrentHeroProduct is { } featured)
         {
-            <section class="giz-home-hero giz-home-hero--goods" aria-label="@HeroProductCaption" @key="@($"p{featured.Id}")">
+            <section @onmouseenter="HoldSlides" @onmouseleave="ReleaseSlides" class="giz-home-hero giz-home-hero--goods" aria-label="@HeroProductCaption" @key="@($"p{featured.Id}")">
                 <div class="giz-home-hero__bg">
                     <GizImage @key="featured.Id" ImageType="Gizmo.UI.ImageType.ProductDefault" ImageId="@featured.DefaultImageId" ImageFitType="ImageFitType.Cover">
                         <EmptyResultPlaceholder><div class="giz-default-image"></div></EmptyResultPlaceholder>
@@ -104,14 +104,14 @@
         }
         else
         {
-            <section class="giz-home-hero giz-home-hero--empty">
+            <section @onmouseenter="HoldSlides" @onmouseleave="ReleaseSlides" class="giz-home-hero giz-home-hero--empty">
                 <div class="giz-home-hero__empty-note">@GrafitLocalization.GetString(GrafitResourceKeys.SHELL_HERO_EMPTY)</div>
             </section>
         }
 
         @if (SlideCount > 1)
         {
-            <div class="giz-home-dots" @key="SlideIndex">
+            <div class="@DotsClass" @key="DotsKey">
                 <button type="button" class="giz-home-dots__arrow" title="@GrafitLocalization.GetString(GrafitResourceKeys.SHELL_HERO_PREVIOUS)" @onclick="PreviousSlide" @onclick:stopPropagation="true">
                     <i class="ph-bold ph-caret-left"></i>
                 </button>
