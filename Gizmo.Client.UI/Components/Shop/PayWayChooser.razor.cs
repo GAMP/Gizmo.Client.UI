@@ -9,6 +9,22 @@ namespace Gizmo.Client.UI.Components
 {
     public partial class PayWayChooser : ComponentBase
     {
+        protected static string SegmentClass(PaySegment segment)
+        {
+            var classes = "giz-buy__seg-item";
+
+            if (segment.IsOn)
+                classes += " giz-buy__seg-item--on";
+
+            if (segment.IsShort)
+                classes += " giz-buy__seg-item--short";
+
+            if (segment.Kind == PayWayKind.Points)
+                classes += " giz-buy__seg-item--points";
+
+            return classes;
+        }
+
         [Parameter]
         public string Caption { get; set; }
 

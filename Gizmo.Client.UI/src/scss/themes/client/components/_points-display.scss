@@ -1,0 +1,78 @@
+//=============== Points display ================//
+// `:root { --giz-points-display: none; }` in the Manager's custom CSS (internal.js keeps it on
+// <html> as data-giz-points): a club without points sees no balance, price, award, way to pay or
+// reward in points anywhere in the shell.
+
+:root[data-giz-points="none"] {
+    // Balances: the top bar (with the divider after it), the account card, the home wallet.
+    .giz-topbar-stat--points,
+    .giz-topbar-stat--points + .giz-top-bar__divider,
+    .giz-account__stat--points,
+    .giz-home-wallet__points {
+        display: none;
+    }
+
+    // The account's figures close up into the tiles that are left.
+    .giz-account__stats {
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+    }
+
+    // Home goods sold only for points have nothing to show without them.
+    .giz-home-pack:has(.giz-home-pack__pts),
+    .giz-home-good:has(.giz-home-good__pts) {
+        display: none;
+    }
+
+    // Goods: "or N points" beside a price, points-only prices, the award badge and line.
+    .giz-product-card__price__alt,
+    .giz-product-card-award-indicator,
+    .giz-peek__award,
+    .giz-home-hero__pts,
+    .giz-home-pack__pts,
+    .giz-home-good__pts,
+    .giz-home-cart__pts,
+    .giz-search-best__coin {
+        display: none;
+    }
+
+    // Cart and checkout: points totals, the cash-or-points choice, paying with points.
+    .giz-cart-line__points,
+    .giz-cart-line__pay,
+    .giz-cart__plus,
+    .giz-cart__points,
+    .giz-cart__coin,
+    .giz-cart__award,
+    .giz-buy__pts,
+    .giz-buy__seg-item--points,
+    .giz-buy__short--points,
+    .giz-buy__after--points {
+        display: none;
+    }
+
+    // Purchases: points spent and earned, and the order's payment line told without them.
+    .giz-feed-order__facts--points,
+    .giz-feed-sum__pts,
+    .giz-feed-sum__fig--earned,
+    .giz-feed-order__pts,
+    .giz-feed-order__earned,
+    .giz-feed-order__award,
+    .giz-feed-order__extra:not(:has(.giz-feed-order__note)) {
+        display: none;
+    }
+
+    .giz-feed-order__facts--plain {
+        display: block;
+    }
+
+    // Progress: rewards in points, and a rewards row left with nothing else in it (:has() cannot
+    // nest, so "nothing else" is "no reward icon that is not points").
+    .giz-challenge-card__reward:has(.giz-challenge-card__reward-icon--points),
+    .giz-challenge-card__foot:not(:has(.giz-challenge-card__reward > i:not(.giz-challenge-card__reward-icon--points))),
+    .giz-challenge-popup__prize:has(.giz-challenge-popup__prize-icon--points),
+    .giz-challenge-popup__rewards:not(:has(.giz-challenge-popup__prize > i:not(.giz-challenge-popup__prize-icon--points))),
+    .giz-home-progress__reward:has(.giz-home-progress__coin) {
+        display: none;
+    }
+}
