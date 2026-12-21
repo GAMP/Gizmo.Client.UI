@@ -3,7 +3,7 @@
 
 <div class="@Class @ClassName" @onclick="OnClickHandler">
 
-    @if (_advertisementViewState.IsCustomTemplate)
+    @if (IsCustomMarkup)
     {
         <div class="giz-ads-carousel-item__content giz-ads-carousel-item__content--custom">
             <HtmlString 
@@ -13,17 +13,20 @@
     }
     else
     {
-        <div class="giz-ads-carousel-item__image">
-            @if (_advertisementViewState.ThumbnailUrl is not null)
+        <div class="giz-ads-carousel-item__image" @key="PictureUrl">
+            @if (PictureUrl is not null)
             {
-                <img src="@_advertisementViewState.ThumbnailUrl" onerror='this.style.display = "none"' />
+                <img src="@PictureUrl" alt="" aria-hidden="true" class="giz-ads-carousel-item__backdrop" />
+                <img src="@PictureUrl" onerror='this.style.display = "none"' />
                 <img src="_content/Gizmo.Client.UI/img/broken-image.svg" alt='loading' class="giz-broken-image" />
             }
         </div>
-        
-        <div class="giz-ads-carousel-item__content">
+
+        @if (!_advertisementViewState.IsCustomTemplate)
+        {
+        <div class="@ContentClass">
             <div class="giz-ads-carousel-item__content__body">
-                @(new MarkupString(_advertisementViewState.Body))
+                @(new MarkupString(TextBody))
             </div>
             <div class="giz-ads-carousel-item__content__actions">
                 <div>
@@ -65,6 +68,7 @@
                 </div>
             </div>
         </div>
+        }
     }
 
 </div>

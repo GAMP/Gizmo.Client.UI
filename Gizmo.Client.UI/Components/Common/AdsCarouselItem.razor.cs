@@ -16,6 +16,8 @@ namespace Gizmo.Client.UI.Components
     public partial class AdsCarouselItem : CustomDOMComponentBase
     {
         private bool _clickHandled = false;
+        private NewsPicture _picture;
+        private (string Body, string ThumbnailUrl, bool IsCustomTemplate) _pictureOf;
 
         private int _index;
         private int _direction;
@@ -92,6 +94,11 @@ namespace Gizmo.Client.UI.Components
             }
             else
             {
+                if (_advertisementViewState.IsCustomTemplate && Picture.Link is { } link)
+                {
+                    return JSRuntime.InvokeVoidAsync("open", link).AsTask();
+                }
+
                 //the media dialog belongs to the built in layout only, a custom
                 //template provides its own actions inside the rendered html
                 if (!_advertisementViewState.IsCustomTemplate && !string.IsNullOrEmpty(_advertisementViewState.MediaUrl))
@@ -228,6 +235,32 @@ namespace Gizmo.Client.UI.Components
                 .If("send-to-left", () => _index == 1 && _direction == -1 && _switchSide)
 
                 .AsString();
+
+        protected string ContentClass => Picture.HasText
+                ? "giz-ads-carousel-item__content"
+                : "giz-ads-carousel-item__content giz-ads-carousel-item__content--textless";
+
+        protected bool IsCustomMarkup => _advertisementViewState.IsCustomTemplate && Picture.Url is null;
+
+        protected string PictureUrl => Picture.Url;
+
+        protected string TextBody => Picture.Text;
+
+        private NewsPicture Picture
+        {
+            get
+            {
+                var of = (_advertisementViewState.Body, _advertisementViewState.ThumbnailUrl, _advertisementViewState.IsCustomTemplate);
+
+                if (_picture is null || of != _pictureOf)
+                {
+                    _picture = NewsPicture.Of(_advertisementViewState);
+                    _pictureOf = of;
+                }
+
+                return _picture;
+            }
+        }
 
         #endregion
     }

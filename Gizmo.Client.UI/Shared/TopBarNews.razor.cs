@@ -37,6 +37,7 @@ namespace Gizmo.Client.UI.Shared
         private List<AdvertisementViewState> News => _news;
 
         private void ReadNews() => _news = AdvertisementsViewState.Advertisements
+            .Where(news => news.Title is not null)
             .Take(NEWS_CEILING)
             .ToList();
 
@@ -47,6 +48,8 @@ namespace Gizmo.Client.UI.Shared
         private AdvertisementViewState Current => Count > 0 ? News[_index % Count] : null;
 
         private IEnumerable<AdvertisementViewState> Others => News.Where(item => item.Id != Current?.Id);
+
+        protected static string ThumbnailOf(AdvertisementViewState item) => NewsPicture.Of(item).Url;
 
         private string PositionText => $"{(_index % Math.Max(1, Count)) + 1} / {Count}";
 

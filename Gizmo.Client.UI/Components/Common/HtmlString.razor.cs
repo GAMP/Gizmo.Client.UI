@@ -25,7 +25,7 @@ namespace Gizmo.Client.UI.Components
             "_onload"
         };
 
-        protected override void OnInitialized() => _htmlContent = new(Content);
+        protected override void OnParametersSet() => _htmlContent = new(Content);
 
         protected override async Task OnAfterRenderAsync(bool firstRender)
         {

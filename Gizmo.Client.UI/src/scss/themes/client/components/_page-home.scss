@@ -424,6 +424,11 @@ $tile:  var(--giz-tile);
         }
     }
 
+    // The pointer is on the hero: the slide waits, and so does its bar.
+    &--held &__fill {
+        animation-play-state: paused;
+    }
+
     &__fill {
         position: absolute;
         inset: 0 auto 0 0;
@@ -500,15 +505,10 @@ $tile:  var(--giz-tile);
         inset: 0;
         width: 100%;
         height: 100%;
-
-        img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
+        @include giz-news-picture;
     }
 
-    // Custom-template news: a body that is only a picture fills the tile like a thumbnail
+    // Custom-template news drawn by the club's own HTML (a body that is only a picture is the picture above)
     .giz-ads-carousel-item__content--custom {
         position: absolute;
         inset: 0;
@@ -518,19 +518,6 @@ $tile:  var(--giz-tile);
             max-width: 100%;
             max-height: 100%;
         }
-
-        > img:only-child,
-        > p:only-child > img:only-child,
-        > div:only-child > img:only-child,
-        > a:only-child > img:only-child,
-        > figure:only-child > img:only-child {
-            display: block;
-            width: 100%;
-            height: 100%;
-            max-width: none;
-            max-height: none;
-            object-fit: cover;
-        }
     }
 
     .giz-ads-carousel-item__content:not(.giz-ads-carousel-item__content--custom) {
@@ -538,15 +525,32 @@ $tile:  var(--giz-tile);
         flex-direction: column;
         justify-content: flex-end;
         align-items: flex-start;
-        padding: 0 clamp(2.4rem, 3vw, 6rem) clamp(2.4rem, 3.4vh, 5rem);
+        padding: clamp(6.4rem, 9vh, 9rem) clamp(2.4rem, 3vw, 6rem) clamp(2.4rem, 3.4vh, 5rem);
         background: linear-gradient(0deg, rgba(var(--giz-scrim-rgb), 0.88) 0%, rgba(var(--giz-scrim-rgb), 0.5) 38%, transparent 66%);
         font-size: $t-name;
         line-height: 1.45;
         color: var(--giz-text-2);
+
+        // No words to read (a picture, a button at most): nothing to shade.
+        &.giz-ads-carousel-item__content--textless {
+            background: none;
+        }
     }
 
+    // Words longer than the banner scroll under a fade instead of being cut mid-line.
     .giz-ads-carousel-item__content__body {
         max-width: 58%;
+        max-height: 52%;
+        min-height: 0;
+        overflow-y: auto;
+        scrollbar-width: none;
+        --giz-fade: 0px;
+        mask-image: linear-gradient(to bottom, var(--giz-black) calc(100% - var(--giz-fade)), transparent 100%);
+        -webkit-mask-image: linear-gradient(to bottom, var(--giz-black) calc(100% - var(--giz-fade)), transparent 100%);
+        animation: giz-fade-when-scrollable linear both;
+        animation-timeline: scroll(self);
+
+        &::-webkit-scrollbar { display: none; }
 
         > * { margin: 0; }
         > * + * { margin-top: 0.5em; }
@@ -564,9 +568,9 @@ $tile:  var(--giz-tile);
             overflow: hidden;
         }
 
+        // The banner is the picture; another one left among the words would be a stamp in the corner.
         img {
-            max-width: 100%;
-            max-height: 100%;
+            display: none;
         }
     }
 
@@ -716,6 +720,14 @@ $tile:  var(--giz-tile);
     from, to { --giz-fade: 3.2rem; }
 }
 
+// The dots live in the hero's grid cell (both lines named: an absolute item's open end runs to the
+// container's edge), so "bottom" is the hero's bottom, not the strip's.
+.giz-home-stage > .giz-home-dots {
+    grid-row: 1 / 2;
+    grid-column: 1 / 2;
+}
+
+// A club's own template owns the top-left corner: the dots step down to the bottom middle.
 .giz-home-hero--news:has(.giz-ads-carousel-item__content--custom) ~ .giz-home-dots {
     top: auto;
     bottom: clamp(1.4rem, 1.6vh, 2.6rem);

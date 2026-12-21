@@ -55,6 +55,8 @@ namespace Gizmo.Client.UI.Pages
 
         private Timer? _slideTimer;
         private int _slide;
+        private bool _heroHeld;
+        private int _heroLap;
 
         private int? _buyingProductId;
         private TillTab _tab = TillTab.Time;
@@ -451,14 +453,28 @@ namespace Gizmo.Client.UI.Pages
 
         private List<AdvertisementViewState> Banners =>
             AdvertisementsViewState.Advertisements
+                .Where(news => news.Title is not null)
                 .Take(HERO_NEWS_CEILING)
                 .ToList();
 
         private bool HasPromo => Banners.Count > 0;
 
+        private string DotsKey => $"{SlideIndex}-{_heroLap}";
+
+        private string DotsClass => _heroHeld ? "giz-home-dots giz-home-dots--held" : "giz-home-dots";
+
+        private void HoldSlides() => _heroHeld = true;
+
+        private void ReleaseSlides()
+        {
+            _heroHeld = false;
+            _heroLap++;
+            _slideTimer?.Change(SLIDE_INTERVAL, SLIDE_INTERVAL);
+        }
+
         private void OnSlideTick(object? _) => DispatchWorkflow(() =>
         {
-            if (SlideCount > 1)
+            if (SlideCount > 1 && !_heroHeld)
             {
                 _slide++;
                 StateHasChanged();
