@@ -1,0 +1,115 @@
+//=============== My apps ================//
+// The customer's own most launched apps (the vendor's favourites: the user's popular executables)
+// behind one rail button under the sections. It is a rail item like the sections (their size,
+// hover and name tip); its list opens fixed beside the rail (internal.js placeMyApps), above a
+// scrim that closes it.
+
+.giz-left-panel .giz-my-apps {
+    flex: none;
+    width: 100%;
+    margin-top: -0.2rem;
+    padding: 0 0.7rem 1rem;
+}
+
+.giz-left-panel .giz-my-apps > .giz-my-apps__button {
+    cursor: pointer;
+}
+
+.giz-left-panel .giz-my-apps--open > .giz-my-apps__button,
+.giz-left-panel .giz-my-apps--open > .giz-my-apps__button:hover {
+    background: var(--giz-glass-8);
+    color: var(--giz-white);
+}
+
+.giz-my-apps__scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 650;
+}
+
+.giz-my-apps__panel {
+    position: fixed;
+    z-index: 700;
+    top: max(0.8rem, calc(var(--giz-my-apps-top, 0px) - 1.2rem));
+    left: calc(var(--giz-my-apps-left, 0px) + 1.2rem);
+    width: 34rem;
+    max-height: calc(100vh - var(--giz-my-apps-top, 0px));
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+    padding: 1.6rem;
+    border-radius: 2rem;
+    background: var(--giz-panel);
+    box-shadow:
+        inset 0 0 0 1px var(--giz-glass-6),
+        0 3rem 6rem -2rem rgba(var(--giz-black-rgb), 0.85);
+    animation: giz-my-apps-open 0.25s cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.giz-my-apps__head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0.4rem 0.8rem 0;
+
+    b {
+        font-family: $font-family-header-theme-client;
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: var(--giz-text-1);
+    }
+
+    span {
+        font-size: 1.3rem;
+        color: var(--giz-text-3);
+    }
+}
+
+.giz-my-apps__list {
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar { display: none; }
+}
+
+.giz-my-apps__row .giz-universal-executable {
+    align-items: center;
+    gap: 1.2rem;
+    padding: 0.8rem;
+    border-radius: 1.4rem;
+    transition: background 0.15s;
+
+    &:hover { background: var(--giz-glass-5); }
+}
+
+.giz-my-apps__row .giz-universal-executable__icon {
+    width: 4.6rem;
+    height: 4.6rem;
+    border-radius: 1.2rem;
+    overflow: hidden;
+}
+
+.giz-my-apps__row .giz-universal-executable__description__exe {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--giz-text-1);
+}
+
+@keyframes giz-my-apps-open {
+    from {
+        opacity: 0;
+        translate: -0.8rem 0;
+    }
+
+    to {
+        opacity: 1;
+        translate: 0 0;
+    }
+}

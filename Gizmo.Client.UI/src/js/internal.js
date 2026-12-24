@@ -1524,6 +1524,24 @@ document.addEventListener("mouseover", function placeRailTooltip(event) {
     tip.style.setProperty("--giz-rail-tip-left", railBox.right + "px");
 }, true);
 
+// The rail clips, so the customer's own apps open fixed beside it, level with their button. The
+// place is taken when the button is pointed at or focused, before it can be pressed.
+function placeMyApps(event) {
+    const button = event.target instanceof Element ? event.target.closest(".giz-left-panel .giz-my-apps__button") : null;
+
+    if (!button) return;
+
+    const box = button.getBoundingClientRect();
+    const railBox = button.closest(".giz-left-panel").getBoundingClientRect();
+    const host = button.parentElement;
+
+    host.style.setProperty("--giz-my-apps-top", box.top + "px");
+    host.style.setProperty("--giz-my-apps-left", railBox.right + "px");
+}
+
+document.addEventListener("mouseover", placeMyApps, true);
+document.addEventListener("focusin", placeMyApps, true);
+
 // An executable's icon is cut round only when it is a picture with its own background
 // (opaque corners, the way most clubs upload them). A drawn icon on transparency is shown
 // whole: the --free modifier on the icon box. Load events do not bubble, hence capture.
