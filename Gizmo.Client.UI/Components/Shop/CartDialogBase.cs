@@ -314,6 +314,8 @@ namespace Gizmo.Client.UI.Components
 
         protected decimal BalanceAfter => Balance - Total;
 
+        protected decimal TopUpAmount => Math.Max(Shortfall, ClientFeatures.DepositMinimum(OnlineDepositViewState) ?? 0);
+
         protected int PointsAfter => PointsBalance - PointsDue;
 
         protected bool CanTopUp => OnlineDepositViewState.IsEnabled;
@@ -362,7 +364,7 @@ namespace Gizmo.Client.UI.Components
 
                 if (PrimaryIsTopUp)
                     return CanTopUp
-                        ? GrafitLocalization.GetString(GrafitResourceKeys.SHELL_BUY_TOP_UP_BY, Money(Shortfall))
+                        ? GrafitLocalization.GetString(GrafitResourceKeys.SHELL_BUY_TOP_UP_BY, Money(TopUpAmount))
                         : GrafitLocalization.GetString(GrafitResourceKeys.SHELL_BUY_TOP_UP_AT_COUNTER);
 
                 if (Total == 0 && PointsDue > 0)
@@ -403,7 +405,7 @@ namespace Gizmo.Client.UI.Components
             if (!CanTopUp || Shortfall == 0)
                 return;
 
-            OnlineDepositService.SetAmount(Shortfall);
+            OnlineDepositService.SetAmount(TopUpAmount);
 
             _step = Step.TopUp;
             StateHasChanged();
