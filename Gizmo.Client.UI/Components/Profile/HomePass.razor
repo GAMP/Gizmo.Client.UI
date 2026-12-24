@@ -1,50 +1,69 @@
 @namespace Gizmo.Client.UI.Components
 @inherits ShellComponentBase
 
-<div class="@PassClass">
-    <div class="giz-caption giz-caption--rule">
-        <span>@GrafitLocalization.GetString(GrafitResourceKeys.SHELL_HOME_YOUR_TIME)</span>
-        <span class="giz-caption__rule"></span>
-        <span class="giz-home-pass__nick">@Nick</span>
-    </div>
-
-    <div class="giz-home-pass__dial" style="@DialStyle">
-        <svg class="giz-home-pass__ring" viewBox="0 0 100 100" aria-hidden="true">
-            <circle class="giz-home-pass__track" cx="50" cy="50" r="46" />
-            @foreach (var tick in Ticks)
-            {
-                <line class="giz-home-pass__tick" x1="50" y1="1.5" x2="50" y2="5.5" style="@tick" />
-            }
-            <circle class="giz-home-pass__arc" cx="50" cy="50" r="46" pathLength="100" />
-        </svg>
-        <div class="giz-home-pass__clock">
-            @if (HasTimeLimit)
-            {
-                <small>@GrafitLocalization.GetString(GrafitResourceKeys.SHELL_PASS_LEFT)</small>
-                <b>@TimeText</b>
-                @if (UntilText is { Length: > 0 } until)
+<div class="giz-home-pass">
+    <div class="giz-home-pass__line">
+        <div class="@NowClass">
+            <span class="giz-home-pass__name" title="@NowName">@NowName</span>
+            <div class="giz-home-pass__left">
+                @if (NowLeft is { Length: > 0 } left)
                 {
-                    <span>@until</span>
+                    <b>@left</b>
+                    @if (UntilText is { Length: > 0 } until)
+                    {
+                        <span>@until</span>
+                    }
                 }
-            }
-            else
-            {
-                <b><i class="ph-bold ph-infinity"></i></b>
-                <span>@GrafitLocalization.GetString(GrafitResourceKeys.SHELL_PASS_NO_LIMIT)</span>
-            }
+                else
+                {
+                    <b><i class="ph-bold ph-infinity"></i></b>
+                    <span>@GrafitLocalization.GetString(GrafitResourceKeys.SHELL_PASS_NO_LIMIT)</span>
+                }
+            </div>
         </div>
+        @foreach (var product in Later)
+        {
+            <div class="giz-home-pass__next" @key="product">
+                <span title="@product.TimeProductName">@product.TimeProductName</span>
+                <b>@product.RemainingTime</b>
+            </div>
+        }
     </div>
 
-    <div class="giz-home-pass__figs">
-        <div class="giz-home-pass__fig">
-            <small>@GrafitLocalization.GetString(GrafitResourceKeys.SHELL_PASS_NOW)</small>
-            <b title="@UsageName">@UsageName</b>
+    @if (HasPoints || HasCredit || HasDebt)
+    {
+        <div class="giz-home-pass__have">
+            <div class="giz-caption giz-caption--rule">
+                <span>@GrafitLocalization.GetString(GrafitResourceKeys.SHELL_PASS_HAVE)</span>
+                <span class="giz-caption__rule"></span>
+            </div>
+            <div class="giz-home-pass__chips">
+                @if (HasPoints)
+                {
+                    <span class="giz-home-pass__chip giz-home-pass__chip--points"><i class="ph-fill ph-coins"></i>@PointsText</span>
+                }
+                @if (HasCredit)
+                {
+                    <span class="giz-home-pass__chip" title="@CreditNote">
+                        <i class="ph-fill ph-credit-card"></i>
+                        @CreditLabel
+                        @if (CreditUnlimited)
+                        {
+                            <i class="ph-bold ph-infinity giz-home-pass__chip-sign"></i>
+                        }
+                        else
+                        {
+                            <span>@CreditLimitText</span>
+                        }
+                    </span>
+                }
+                @if (HasDebt)
+                {
+                    <span class="giz-home-pass__chip giz-home-pass__chip--debt"><i class="ph-fill ph-warning-circle"></i>@DebtText</span>
+                }
+            </div>
         </div>
-        <div class="giz-home-pass__fig">
-            <small>@GrafitLocalization.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_GEN_BALANCE))</small>
-            <b>@BalanceText</b>
-        </div>
-    </div>
+    }
 
     @if (CanTopUp || CanCallAdmin)
     {

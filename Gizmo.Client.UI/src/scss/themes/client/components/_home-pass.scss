@@ -1,10 +1,9 @@
 //=============== Home pass ================//
 
-// The right column of the home page when the club sells nothing through the shell: the
-// customer's time on a dial, what runs now and the balance, and the two things still worth a
-// click. The dial is a twelve-hour clock face: the arc runs from now to when the time ends
-// (--giz-pass-from and --giz-pass-span, fractions of a turn); twelve hours or more, or no limit,
-// close the ring.
+// The right column of the home page when the club sells nothing through the shell: what the top
+// bar does not say. The time the customer is on now, large, with what is left of it and until
+// when, then what comes after it one line each, on one line through time; what the customer has besides (points, credit, debt); the two things still
+// worth a click.
 .giz-home-till--pass { container-type: size; }
 
 .giz-home-pass {
@@ -12,76 +11,62 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 2rem;
+    gap: 1.6rem;
 
-    &__nick {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-
-    &__dial {
+    &__line {
         position: relative;
-        flex: 1;
-        min-height: 0;
-        display: grid;
-        place-items: center;
-    }
-
-    &__ring {
-        width: min(100%, calc(100cqh - 26rem), 31rem);
-        aspect-ratio: 1;
-        overflow: visible;
-    }
-
-    &__track {
-        fill: none;
-        stroke: var(--giz-glass-5);
-        stroke-width: 3;
-    }
-
-    &__tick {
-        stroke: var(--giz-glass-10);
-        stroke-width: 0.8;
-        stroke-linecap: round;
-        transform: rotate(var(--giz-pass-tick));
-        transform-origin: 50px 50px;
-    }
-
-    &__arc {
-        fill: none;
-        stroke: var(--giz-accent);
-        stroke-width: 3;
-        stroke-linecap: round;
-        stroke-dasharray: calc(var(--giz-pass-span) * 100) 100;
-        transform: rotate(calc(var(--giz-pass-from) * 360deg - 90deg));
-        transform-origin: 50px 50px;
-        transition: stroke-dasharray 0.6s ease, stroke 0.3s ease;
-    }
-
-    &--low &__arc { stroke: var(--giz-danger); }
-
-    &__clock {
-        position: absolute;
-        inset: 0;
         display: flex;
         flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 0.6rem;
-        text-align: center;
+        padding-left: 2.8rem;
 
-        small {
-            font-size: 1.1rem;
-            font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
-            color: var(--giz-text-3);
+        &::before {
+            content: '';
+            position: absolute;
+            left: 0.75rem;
+            top: 1.4rem;
+            bottom: 2rem;
+            width: 2px;
+            border-radius: $giz-r-pill;
+            background: var(--giz-glass-8);
         }
+    }
+
+    &__now {
+        position: relative;
+        padding-bottom: 2.2rem;
+
+        &::before {
+            content: '';
+            position: absolute;
+            left: -2.8rem;
+            top: 0.6rem;
+            width: 1.7rem;
+            height: 1.7rem;
+            border-radius: 50%;
+            background: var(--giz-accent);
+            box-shadow: 0 0 0 0.5rem rgba(var(--giz-accent-rgb), 0.18);
+        }
+    }
+
+    &__name {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: var(--giz-text-2);
+    }
+
+    &__left {
+        display: flex;
+        align-items: baseline;
+        gap: 1.2rem;
+        margin-top: 0.6rem;
 
         b {
             font-family: $font-family-header-theme-client;
-            font-size: clamp(4rem, 14cqw, 6.4rem);
+            font-size: clamp(4rem, 13cqw, 6rem);
             font-weight: 700;
             line-height: 1;
             letter-spacing: -0.03em;
@@ -90,54 +75,96 @@
         }
 
         span {
-            font-size: 1.4rem;
+            font-size: 1.5rem;
             color: var(--giz-text-3);
         }
     }
 
-    &--low &__clock b { color: var(--giz-danger); }
+    &__now--low &__left b { color: var(--giz-danger); }
 
-    &__figs {
-        flex: none;
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        gap: 1.2rem;
-    }
+    &__next {
+        position: relative;
+        display: flex;
+        align-items: baseline;
+        gap: 1rem;
+        padding: 1.1rem 0;
+        font-size: 1.6rem;
+        font-weight: 700;
+        color: var(--giz-text-2);
 
-    &__fig {
-        min-width: 0;
-        padding: 1.4rem 1.6rem;
-        border-radius: 1.4rem;
-        background: var(--giz-glass-3);
-        box-shadow: inset 0 0 0 1px var(--giz-glass-5);
-
-        small {
-            display: block;
-            font-size: 1.1rem;
-            font-weight: 700;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
-            color: var(--giz-text-3);
+        &::before {
+            content: '';
+            position: absolute;
+            left: -2.5rem;
+            top: 1.7rem;
+            width: 1.1rem;
+            height: 1.1rem;
+            border-radius: 50%;
+            background: var(--giz-tile);
+            box-shadow: inset 0 0 0 2px var(--giz-glass-10);
         }
 
-        b {
-            display: block;
-            margin-top: 0.6rem;
+        span {
+            flex: 1;
+            min-width: 0;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
+        }
+
+        b {
             font-family: $font-family-header-theme-client;
-            font-size: 2rem;
+            font-size: 1.7rem;
             font-weight: 700;
             color: var(--giz-text-1);
+            white-space: nowrap;
         }
     }
+
+    &__have {
+        margin-top: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 1.2rem;
+    }
+
+    &__chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.8rem;
+    }
+
+    &__chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        height: 3.6rem;
+        padding: 0 1.4rem;
+        border-radius: $giz-r-pill;
+        background: var(--giz-glass-3);
+        box-shadow: inset 0 0 0 1px var(--giz-glass-5);
+        font-size: 1.35rem;
+        font-weight: 700;
+        color: var(--giz-text-1);
+
+        i { font-size: 1.6rem; color: var(--giz-accent); }
+
+        &--points i { color: var(--giz-points); }
+
+        &--debt i { color: var(--giz-warning); }
+    }
+
+    &__chip-sign { color: var(--giz-text-1); }
 
     &__acts {
         flex: none;
         display: flex;
         gap: 1rem;
     }
+
+    &__have + &__acts { margin-top: 0.4rem; }
+
+    &__line + &__acts { margin-top: auto; }
 
     &__top-up,
     &__call {
