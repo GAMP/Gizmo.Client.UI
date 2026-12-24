@@ -76,6 +76,8 @@ namespace Gizmo.Client.UI.Pages
         [Inject] IOptionsMonitor<ClientInterfaceOptions> ClientInterfaceOptions { get; set; }
         [Inject] ILocalizationService LocalizationService { get; set; }
         [Inject] HomePageViewState ViewState { get; set; }
+        [Inject] FavoritesViewState FavoritesViewState { get; set; }
+        [Inject] FavoritesViewService FavoritesViewService { get; set; }
         [Inject] ILogger<Home> Logger { get; set; }
         [Inject] UserBalanceViewState UserBalanceViewState { get; set; }
         [Inject] AdvertisementsViewState AdvertisementsViewState { get; set; }
@@ -322,17 +324,59 @@ namespace Gizmo.Client.UI.Pages
 
         private bool IsPopularApp(AppViewState app) => ViewState.PopularApplications.Any(a => a.ApplicationId == app.ApplicationId);
 
-        private string StripCaption => StripApps is { Count: > 0 } strip && strip.All(IsPopularApp)
-            ? GrafitLocalization.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_GEN_POPULAR_APPS))
-            : GrafitLocalization.GetString(GrafitResourceKeys.SHELL_HOME_GAMES_SECTION);
+        private IReadOnlyList<AppViewState> MyApps
+        {
+            get
+            {
+                var catalogue = _apps.Any() ? _apps : ViewState.PopularApplications;
 
-        private IReadOnlyList<AppViewState> StripApps => Apps.Take(HasSales ? STRIP_APPS : STRIP_APPS + 1).ToList();
+                return FavoritesViewState.Executables
+                    .Select(exe => exe.ApplicationId)
+                    .Distinct()
+                    .Select(id => catalogue.FirstOrDefault(app => app.ApplicationId == id))
+                    .Where(app => app != null)
+                    .ToList();
+            }
+        }
+
+        private string StripCaption
+        {
+            get
+            {
+                var strip = StripApps;
+
+                if (strip.Count == 0)
+                    return GrafitLocalization.GetString(GrafitResourceKeys.SHELL_HOME_GAMES_SECTION);
+
+                if (MyApps.Any(mine => mine.ApplicationId == strip[0].ApplicationId))
+                    return GrafitLocalization.GetString(GrafitResourceKeys.SHELL_HOME_RECENT);
+
+                return strip.All(IsPopularApp)
+                    ? GrafitLocalization.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_GEN_POPULAR_APPS))
+                    : GrafitLocalization.GetString(GrafitResourceKeys.SHELL_HOME_GAMES_SECTION);
+            }
+        }
+
+        private IReadOnlyList<AppViewState> StripApps
+        {
+            get
+            {
+                var mine = MyApps;
+                var mineIds = mine.Select(app => app.ApplicationId).ToHashSet();
+
+                return mine
+                    .Concat(Apps.Where(app => !mineIds.Contains(app.ApplicationId)))
+                    .Take(HasSales ? STRIP_APPS : STRIP_APPS + 1)
+                    .ToList();
+            }
+        }
 
         private IReadOnlyList<AppViewState> HeroApps
         {
             get
             {
-                var rest = Apps.Skip(StripApps.Count).ToList();
+                var shown = StripApps.Select(app => app.ApplicationId).ToHashSet();
+                var rest = Apps.Where(app => !shown.Contains(app.ApplicationId)).ToList();
                 var popular = rest.Where(IsPopularApp).ToList();
 
                 return (popular.Count > 0 ? popular : rest).Take(HERO_SLIDES).ToList();
@@ -573,6 +617,7 @@ namespace Gizmo.Client.UI.Pages
             this.SubscribeChange(ViewState);
             this.SubscribeChange(UserBalanceViewState);
             this.SubscribeChange(AdvertisementsViewState);
+            this.SubscribeChange(FavoritesViewState);
             CartService.ViewState.OnChange += OnCartChanged;
             this.SubscribeChange(CartService.ViewState);
             ShellActivity.Changed += OnActivityChanged;
@@ -660,6 +705,15 @@ namespace Gizmo.Client.UI.Pages
                 _apps = Enumerable.Empty<AppViewState>();
             }
 
+            try
+            {
+                await FavoritesViewService.RefilterAsync(_lifetime.Token);
+            }
+            catch (Exception exception)
+            {
+                Logger.LogError(exception, "Could not load the customer's most launched apps for the home page.");
+            }
+
             ReleaseAssembly();
 
             await base.OnInitializedAsync();
@@ -687,6 +741,7 @@ namespace Gizmo.Client.UI.Pages
 
             this.UnsubscribeChange(CartService.ViewState);
             CartService.ViewState.OnChange -= OnCartChanged;
+            this.UnsubscribeChange(FavoritesViewState);
             this.UnsubscribeChange(AdvertisementsViewState);
             this.UnsubscribeChange(UserBalanceViewState);
             this.UnsubscribeChange(ViewState);
