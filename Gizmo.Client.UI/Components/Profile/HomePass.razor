@@ -1,93 +1,69 @@
 @namespace Gizmo.Client.UI.Components
 @inherits ShellComponentBase
 
-<div class="giz-home-pass">
-    <div class="giz-home-pass__card">
-        <div class="giz-home-pass__top">
-            <span class="giz-home-pass__kick">@GrafitLocalization.GetString(GrafitResourceKeys.SHELL_SIGNUP_CARD)</span>
-            @if (HasClubLogo)
+<div class="@PassClass">
+    <div class="giz-caption giz-caption--rule">
+        <span>@GrafitLocalization.GetString(GrafitResourceKeys.SHELL_HOME_YOUR_TIME)</span>
+        <span class="giz-caption__rule"></span>
+        <span class="giz-home-pass__nick">@Nick</span>
+    </div>
+
+    <div class="giz-home-pass__dial" style="@DialStyle">
+        <svg class="giz-home-pass__ring" viewBox="0 0 100 100" aria-hidden="true">
+            <circle class="giz-home-pass__track" cx="50" cy="50" r="46" />
+            @foreach (var tick in Ticks)
             {
-                <img class="giz-home-pass__logo" src="@LogoViewState.Logo" alt="" />
+                <line class="giz-home-pass__tick" x1="50" y1="1.5" x2="50" y2="5.5" style="@tick" />
+            }
+            <circle class="giz-home-pass__arc" cx="50" cy="50" r="46" pathLength="100" />
+        </svg>
+        <div class="giz-home-pass__clock">
+            @if (HasTimeLimit)
+            {
+                <small>@GrafitLocalization.GetString(GrafitResourceKeys.SHELL_PASS_LEFT)</small>
+                <b>@TimeText</b>
+                @if (UntilText is { Length: > 0 } until)
+                {
+                    <span>@until</span>
+                }
             }
             else
             {
-                <i class="ph-fill ph-game-controller giz-home-pass__mark"></i>
-            }
-        </div>
-
-        <div class="giz-home-pass__nick">@Nick</div>
-
-        <div class="giz-home-pass__figs">
-            <div class="giz-home-pass__fig">
-                <small>@GrafitLocalization.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_GEN_BALANCE))</small>
-                <b>@BalanceText</b>
-            </div>
-            <div class="giz-home-pass__fig">
-                <small>@GrafitLocalization.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_GEN_TIME))</small>
-                @if (HasTimeLimit)
-                {
-                    <b>@TimeText</b>
-                }
-                else
-                {
-                    <b><i class="ph-bold ph-infinity"></i></b>
-                }
-            </div>
-        </div>
-
-        <div class="giz-home-pass__foot">
-            <span class="giz-home-pass__code" aria-hidden="true">
-                @foreach (var bar in Bars)
-                {
-                    <i style="@bar"></i>
-                }
-            </span>
-            @if (SinceText is { Length: > 0 } since)
-            {
-                <span class="giz-home-pass__since">@since</span>
+                <b><i class="ph-bold ph-infinity"></i></b>
+                <span>@GrafitLocalization.GetString(GrafitResourceKeys.SHELL_PASS_NO_LIMIT)</span>
             }
         </div>
     </div>
 
-    @if (Queue.Count > 0)
-    {
-        <div class="giz-home-pass__queue">
-            <div class="giz-caption giz-caption--rule">
-                <span>@GrafitLocalization.GetString(GrafitResourceKeys.SHELL_HOME_YOUR_TIME)</span>
-                <span class="giz-caption__rule"></span>
-                @if (UntilText is { Length: > 0 } until)
-                {
-                    <span class="giz-home-pass__until">@until</span>
-                }
-            </div>
-            @foreach (var product in Queue)
-            {
-                <div class="@RowClass(product)">
-                    <span class="giz-home-pass__dot"></span>
-                    <span class="giz-home-pass__name">@product.TimeProductName</span>
-                    <span class="giz-home-pass__left">@product.RemainingTime</span>
-                </div>
-            }
+    <div class="giz-home-pass__figs">
+        <div class="giz-home-pass__fig">
+            <small>@GrafitLocalization.GetString(GrafitResourceKeys.SHELL_PASS_NOW)</small>
+            <b title="@UsageName">@UsageName</b>
         </div>
-    }
+        <div class="giz-home-pass__fig">
+            <small>@GrafitLocalization.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_GEN_BALANCE))</small>
+            <b>@BalanceText</b>
+        </div>
+    </div>
 
     @if (CanTopUp || CanCallAdmin)
     {
         <div class="giz-home-pass__acts">
             @if (CanTopUp)
             {
-                <button type="button" class="giz-home-pass__act" @onclick="@TopUp">
-                    <span class="giz-home-pass__act-icon"><i class="ph-fill ph-wallet"></i></span>
-                    <span class="giz-home-pass__act-text">@GrafitLocalization.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_MENU_BALANCE_TOOLTIP_TOP_UP))</span>
-                    <i class="ph-bold ph-caret-right giz-home-pass__act-go"></i>
+                <button type="button" class="giz-home-pass__top-up" @onclick="@TopUp">
+                    <i class="ph-fill ph-wallet"></i>
+                    <span>@GrafitLocalization.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_MENU_BALANCE_TOOLTIP_TOP_UP))</span>
                 </button>
             }
             @if (CanCallAdmin)
             {
-                <button type="button" class="giz-home-pass__act" @onclick="@CallAdmin" @onclick:stopPropagation="true">
-                    <span class="giz-home-pass__act-icon"><i class="ph-bold ph-bell-ringing"></i></span>
-                    <span class="giz-home-pass__act-text">@GrafitLocalization.GetString(GrafitResourceKeys.SHELL_HOME_CALL_ADMIN)</span>
-                    <i class="ph-bold ph-caret-right giz-home-pass__act-go"></i>
+                <button type="button" class="@CallClass" aria-label="@CallAdminText" title="@CallTooltip" @onclick="@CallAdmin" @onclick:stopPropagation="true">
+                    <i class="ph-bold ph-bell-ringing"></i>
+                    @if (!CanTopUp)
+                    {
+                        <span>@CallAdminText</span>
+                    }
                 </button>
             }
         </div>

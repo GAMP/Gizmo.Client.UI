@@ -177,6 +177,10 @@
         public const string SHELL_HOME_YOUR_TIME = nameof(SHELL_HOME_YOUR_TIME);
         public const string SHELL_HOME_UNTIL = nameof(SHELL_HOME_UNTIL);
         public const string SHELL_HOME_CALL_ADMIN = nameof(SHELL_HOME_CALL_ADMIN);
+        public const string SHELL_PASS_LEFT = nameof(SHELL_PASS_LEFT);
+        public const string SHELL_PASS_NOW = nameof(SHELL_PASS_NOW);
+        public const string SHELL_PASS_NO_LIMIT = nameof(SHELL_PASS_NO_LIMIT);
+        public const string SHELL_HOME_RECENT = nameof(SHELL_HOME_RECENT);
         public const string SHELL_HANDOVER_KEPT = nameof(SHELL_HANDOVER_KEPT);
         public const string SHELL_DEPOSIT_FAILED_TITLE = nameof(SHELL_DEPOSIT_FAILED_TITLE);
         public const string SHELL_DEPOSIT_RETRY = nameof(SHELL_DEPOSIT_RETRY);
