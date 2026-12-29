@@ -146,6 +146,12 @@
       const r = el.getBoundingClientRect(), w = parseFloat(s.width) + 8 || 160, h = parseFloat(s.height) + 8 || 40, cx = r.left + r.width / 2;
       list.push([cx - w / 2, r.bottom - 2, cx + w / 2, r.bottom + h + 8]);
     }
+    // the reservation tag hanging from the HUD stays above the garland, the icicles and the snow
+    const tag = document.querySelector(".giz-resv");
+    if (tag && list.length < MAXMASK && visible(tag)) {
+      const r = tag.getBoundingClientRect();
+      if (r.width > 0) list.push([r.left, r.top, r.right, r.bottom]);
+    }
     masks = list;
     const boot = document.querySelector(".giz-boot");
     curtainUp = !!(boot && visible(boot));
@@ -173,17 +179,6 @@
       const r = E.box.getBoundingClientRect();
       if (!(r.width > 60 && r.bottom > 0 && r.top < vh * 0.4)) continue;
       if (E.rad < 0) E.rad = Math.min(parseFloat(getComputedStyle(E.box).borderBottomLeftRadius) || 0, r.height / 2);
-      // the reservation tag hanging from the HUD: the eave dips under it, so the icicles and the
-      // garland hang from the tag's own edge instead of over its words
-      const tag = E.src.querySelector(".giz-resv");
-      const g = tag ? tag.getBoundingClientRect() : null;
-      if (g && g.width > 0 && g.left > r.left + 16 && g.right < r.right - 16 && g.top <= r.bottom + 2) {
-        const tagRad = Math.min(parseFloat(getComputedStyle(tag).borderBottomLeftRadius) || 0, g.height / 2);
-        eaves.push({ x: round(r.left), y: round(r.top), w: round(g.left - r.left), h: round(r.height), rad: E.rad, seed: E.seed });
-        eaves.push({ x: round(g.left), y: round(g.top), w: round(g.width), h: round(g.height), rad: tagRad, seed: E.seed + 5.1 });
-        eaves.push({ x: round(g.right), y: round(r.top), w: round(r.right - g.right), h: round(r.height), rad: E.rad, seed: E.seed + 9.7 });
-        continue;
-      }
       eaves.push({ x: round(r.left), y: round(r.top), w: round(r.width), h: round(r.height), rad: E.rad, seed: E.seed });
     }
     const m = { t: "layout", ledges, eaves, masks, curtain: curtainUp, drop: drop.splice(0) };
