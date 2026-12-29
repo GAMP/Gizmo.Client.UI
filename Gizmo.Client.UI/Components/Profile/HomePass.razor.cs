@@ -56,8 +56,23 @@ namespace Gizmo.Client.UI.Components
 
         private string NowName => Now?.TimeProductName ?? UsageSessionViewState.CurrentTimeProductName;
 
-        private TimeSpan? NowSpan => HoursMinutes(Now?.RemainingTime)
-            ?? (UserBalanceViewState.Time.HasValue ? TimeLeft.NotNegative(UserBalanceViewState.Time) : null);
+        private TimeSpan? NowSpan
+        {
+            get
+            {
+                TimeSpan? total = UserBalanceViewState.Time.HasValue ? TimeLeft.NotNegative(UserBalanceViewState.Time) : null;
+                var own = HoursMinutes(Now?.RemainingTime);
+
+                if (own is TimeSpan left && total is TimeSpan all && ReservationCut.Cutoff(UserBalanceViewState).HasValue)
+                    return left < all ? left : all;
+
+                return own ?? total;
+            }
+        }
+
+        private string CutText => ReservationCut.EndsText(GrafitLocalization, UserBalanceViewState);
+
+        private string ByBalanceText => ReservationCut.ByBalanceText(GrafitLocalization, UserBalanceViewState);
 
         private string NowLeft => NowSpan is TimeSpan left
             ? string.Create(CultureInfo.CurrentCulture, $"{(int)left.TotalHours}:{left.Minutes:00}")

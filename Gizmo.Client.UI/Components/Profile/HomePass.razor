@@ -20,6 +20,13 @@
                     <span>@GrafitLocalization.GetString(GrafitResourceKeys.SHELL_PASS_NO_LIMIT)</span>
                 }
             </div>
+            @if (CutText is { Length: > 0 } cut)
+            {
+                <p class="giz-home-pass__cut" title="@ByBalanceText">
+                    <i class="ph-fill ph-calendar-x"></i>
+                    <span>@cut</span>
+                </p>
+            }
         </div>
         @foreach (var product in Later)
         {

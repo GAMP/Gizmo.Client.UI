@@ -61,6 +61,20 @@ namespace Gizmo.Client.UI.Shared
 
         private bool HasTimeLimit => UserBalanceViewState.Time.HasValue;
 
+        private bool IsTimeCut => ReservationCut.Cutoff(UserBalanceViewState).HasValue;
+
+        private string TimeClass => IsTimeCut ? "giz-top-bar__time giz-top-bar__time--cut" : "giz-top-bar__time";
+
+        private string TimeIcon => IsTimeCut ? "ph-bold ph-calendar-x giz-ph-icon" : "ph-bold ph-clock giz-ph-icon";
+
+        private string TimeCutText => IsTimeCut
+            ? string.Join(Environment.NewLine, new[]
+                {
+                    ReservationCut.EndsText(GrafitLocalization, UserBalanceViewState),
+                    ReservationCut.ByBalanceText(GrafitLocalization, UserBalanceViewState),
+                }.Where(line => !string.IsNullOrEmpty(line)))
+            : null;
+
         private string TimeLeftText
         {
             get
