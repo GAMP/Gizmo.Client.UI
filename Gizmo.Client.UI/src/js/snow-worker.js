@@ -19,10 +19,13 @@ const SMOOTH = [-4, -3, -2, -1, 0, 1, 2, 3, 4].map((k) => Math.exp(-(k * k) / 8)
 const RATE = { far: 7, mid: 4, near: 0.25 };
 const AREA = 5, ATLAS = 4, FPS = 60;
 const HEAT_CELL = 8, MAXSEG = 24, MAXBALLS = 18, GRAVITY = 1600, SHATTER = 950;
+// A patch of frost wiped by the pointer stays clear for five minutes of wall-clock time (a game
+// played meanwhile counts), then mists over again with this time constant, in seconds.
+const FROST_HOLD = 300000, FROST_RETURN = 20;
 
 let REDUCED = false;
 let season = 240, garlandOn = true, speed = 1;
-let heat = null, heatW = 0, heatH = 0, heatBuf = null, heatOn = false, heatDirty = false;
+let heat = null, heatAt = null, heatW = 0, heatH = 0, heatBuf = null, heatOn = false, heatDirty = false;
 let ledges = [], eaves = [], masks = [], curtain = false;
 const byId = new Map(), freeRows = [];
 const flakes = [], bits = [], balls = [], chunks = [], deep = [];
@@ -393,7 +396,7 @@ function resize(w, h, d) {
   const hw = Math.ceil(vw / HEAT_CELL), hh = Math.ceil(vh / HEAT_CELL);
   if (heat && hw === heatW && hh === heatH) return;
   heatW = hw; heatH = hh;
-  heat = new Float32Array(heatW * heatH); heatBuf = new Uint8Array(heatW * heatH);
+  heat = new Float32Array(heatW * heatH); heatAt = new Float64Array(heatW * heatH); heatBuf = new Uint8Array(heatW * heatH);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T.heat);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, heatW, heatH, 0, gl.RED, gl.UNSIGNED_BYTE, heatBuf); params();
 }
@@ -404,13 +407,13 @@ function warmAlong(x0, y0, x1, y1) {
   const reach = frostSizes()[0] + 40;
   const near = (x, y) => { const a = Math.min(x, vw - x), b = Math.min(y, vh - y); return Math.min(a, b) < 70 || (a < reach && b < reach); };
   if (!near(x0, y0) && !near(x1, y1)) return;
-  const R = 4, len = Math.hypot(x1 - x0, y1 - y0), steps = Math.max(1, Math.ceil(len / 6));
+  const R = 4, len = Math.hypot(x1 - x0, y1 - y0), steps = Math.max(1, Math.ceil(len / 6)), at = now();
   for (let s = 0; s <= steps; s++) {
     const cx = (x0 + (x1 - x0) * s / steps) / HEAT_CELL, cy = (y0 + (y1 - y0) * s / steps) / HEAT_CELL;
     for (let y = Math.max(0, Math.floor(cy - R)); y <= Math.min(heatH - 1, Math.ceil(cy + R)); y++) {
       for (let x = Math.max(0, Math.floor(cx - R)); x <= Math.min(heatW - 1, Math.ceil(cx + R)); x++) {
         const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy) / R;
-        if (d < 1) { const i = y * heatW + x; heat[i] = Math.min(1, heat[i] + 0.22 * (1 - d * d)); }
+        if (d < 1) { const i = y * heatW + x; heat[i] = Math.min(1, heat[i] + 0.22 * (1 - d * d)); heatAt[i] = at; }
       }
     }
   }
@@ -419,10 +422,18 @@ function warmAlong(x0, y0, x1, y1) {
 
 function cool(dt) {
   if (!heatOn) return;
-  const k = Math.exp(-dt / 5);
-  let any = false;
-  for (let i = 0; i < heat.length; i++) { const v = heat[i]; if (v > 0.003) { heat[i] = v * k; any = true; } else if (v) heat[i] = 0; }
-  heatOn = any; heatDirty = true;
+  const k = Math.exp(-dt / FROST_RETURN), at = now();
+  let any = false, changed = false;
+  for (let i = 0; i < heat.length; i++) {
+    const v = heat[i];
+    if (!v) continue;
+    any = true;
+    if (at - heatAt[i] < FROST_HOLD) continue;
+    heat[i] = v > 0.003 ? v * k : 0;
+    changed = true;
+  }
+  heatOn = any;
+  if (changed) heatDirty = true;
 }
 
 // ---------------------------------------------------------------- the page's layout
