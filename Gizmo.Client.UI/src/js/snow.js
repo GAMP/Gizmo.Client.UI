@@ -173,6 +173,17 @@
       const r = E.box.getBoundingClientRect();
       if (!(r.width > 60 && r.bottom > 0 && r.top < vh * 0.4)) continue;
       if (E.rad < 0) E.rad = Math.min(parseFloat(getComputedStyle(E.box).borderBottomLeftRadius) || 0, r.height / 2);
+      // the reservation tag hanging from the HUD: the eave dips under it, so the icicles and the
+      // garland hang from the tag's own edge instead of over its words
+      const tag = E.src.querySelector(".giz-resv");
+      const g = tag ? tag.getBoundingClientRect() : null;
+      if (g && g.width > 0 && g.left > r.left + 16 && g.right < r.right - 16 && g.top <= r.bottom + 2) {
+        const tagRad = Math.min(parseFloat(getComputedStyle(tag).borderBottomLeftRadius) || 0, g.height / 2);
+        eaves.push({ x: round(r.left), y: round(r.top), w: round(g.left - r.left), h: round(r.height), rad: E.rad, seed: E.seed });
+        eaves.push({ x: round(g.left), y: round(g.top), w: round(g.width), h: round(g.height), rad: tagRad, seed: E.seed + 5.1 });
+        eaves.push({ x: round(g.right), y: round(r.top), w: round(r.right - g.right), h: round(r.height), rad: E.rad, seed: E.seed + 9.7 });
+        continue;
+      }
       eaves.push({ x: round(r.left), y: round(r.top), w: round(r.width), h: round(r.height), rad: E.rad, seed: E.seed });
     }
     const m = { t: "layout", ledges, eaves, masks, curtain: curtainUp, drop: drop.splice(0) };
