@@ -1,14 +1,15 @@
 @namespace Gizmo.Client.UI.Shared
 @inherits ShellComponentBase
 
-@if (HasReservation)
+@if (IsShown)
 {
     <div class="@ClassName"
          role="@(IsIgnored ? "button" : null)"
          tabindex="@(IsIgnored ? "0" : null)"
+         title="@TipText"
          @onclick="OpenReservation"
          @onkeydown="OnReservationKey">
-        <i class="ph-fill ph-calendar-check giz-resv__icon"></i>
+        <i class="@IconClass"></i>
         <span class="giz-resv__lead">@LeadText</span>
         <b class="giz-resv__at">@FromText</b>
         @if (CountdownText is string countdown)

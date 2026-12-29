@@ -70,10 +70,6 @@ namespace Gizmo.Client.UI.Components
             }
         }
 
-        private string CutText => ReservationCut.EndsText(GrafitLocalization, UserBalanceViewState);
-
-        private string ByBalanceText => ReservationCut.ByBalanceText(GrafitLocalization, UserBalanceViewState);
-
         private string NowLeft => NowSpan is TimeSpan left
             ? string.Create(CultureInfo.CurrentCulture, $"{(int)left.TotalHours}:{left.Minutes:00}")
             : null;
