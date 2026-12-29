@@ -1,0 +1,16 @@
+﻿@namespace Gizmo.Client.UI.Components
+@inherits CustomDOMComponentBase
+
+@* Says, in words, that a reservation on this computer will end the session, when, and what the time would be by
+   the balance. The time the user is shown already stops at that moment; this says why it is short.
+   Nothing is drawn while no reservation cuts the time. *@
+@if (ViewState.ReservationCutoffTime.HasValue)
+{
+    <div class="giz-user-reservation-cutoff">
+        <div>@GetMessage()</div>
+        @if (IsTimeWithoutReservationShown())
+        {
+            <div>@GetTimeWithoutReservationText()</div>
+        }
+    </div>
+}

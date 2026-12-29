@@ -19,9 +19,25 @@ else
         <HeaderUserBalanceCurrentTimeProduct /> 
     </div>
     <div class="giz-header__user-menu-item">
-        <div class="giz-header__user-menu-item__icon">
-            <Icon Size="IconSizes.Small" SVGIcon="Icons.Schedule_Client" />
-        </div>
+        @if (UserBalanceViewState.ReservationCutoffTime.HasValue)
+        {
+            @* a reservation on this computer ends the session before the balance would: the clock takes the warning
+               colour, and its hover card says when the session ends and what the time would be by the balance *@
+            <ClientTooltip OpenDirection="TooltipOpenDirections.Bottom" Class="giz-header__user-menu-item__icon giz-header-reservation-cutoff">
+                <ChildContent>
+                    <Icon Size="IconSizes.Small" SVGIcon="Icons.Schedule_Client" />
+                </ChildContent>
+                <TooltipContent>
+                    <UserReservationCutoff />
+                </TooltipContent>
+            </ClientTooltip>
+        }
+        else
+        {
+            <div class="giz-header__user-menu-item__icon">
+                <Icon Size="IconSizes.Small" SVGIcon="Icons.Schedule_Client" />
+            </div>
+        }
         @if (UserBalanceViewState.Time.HasValue)
         {
             <div>@((int)UserBalanceViewState.Time.Value.TotalHours):@UserBalanceViewState.Time.Value.ToString("mm")</div>
