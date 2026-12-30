@@ -132,6 +132,7 @@ namespace Gizmo.Client.UI.Shared
         protected override void OnInitialized()
         {
             this.SubscribeChange(ViewState);
+            this.SubscribeChange(UserBalanceViewState);
 
             ShellActivity.Changed += OnActivityChanged;
 
@@ -179,6 +180,7 @@ namespace Gizmo.Client.UI.Shared
             _countdownTick?.Dispose();
             _countdownTick = null;
 
+            this.UnsubscribeChange(UserBalanceViewState);
             this.UnsubscribeChange(ViewState);
 
             base.Dispose();
