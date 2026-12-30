@@ -156,6 +156,15 @@
 
     &__chip-sign { color: var(--giz-text-1); }
 
+    // Credit for play and for goods differ (one has a limit, the other none): both, each by its sign.
+    &__credit-part {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+
+    &__chip &__credit-kind { color: var(--giz-text-off); }
+
     &__acts {
         flex: none;
         display: flex;
@@ -204,5 +213,58 @@
             width: auto;
             padding: 0 2rem;
         }
+    }
+
+    // The HUD's eye hides the time, the points, the credit and the debt here too, the same way.
+    &__left b { @include giz-figure(3rem, "\2022\2022\2022", flex-start); }
+
+    &__left span,
+    &__next b,
+    &__chip-sum { @include giz-figure(1.35rem, "\2022\2022\2022", flex-start); }
+
+    .giz-root--figures-hidden &__left b,
+    .giz-root--figures-hidden &__left span,
+    .giz-root--figures-hidden &__next b,
+    .giz-root--figures-hidden &__chip-sum { @include giz-figure-hidden; }
+
+    .giz-root--figures-revealed &__left b,
+    .giz-root--figures-revealed &__left span,
+    .giz-root--figures-revealed &__next b,
+    .giz-root--figures-revealed &__chip-sum { @include giz-figure-revealed; }
+}
+
+// A short column gives up what comes next first, then what the customer has besides; the time now
+// and the two buttons stay, the buttons at the foot. Measured with two more products and two rows of
+// chips: 42 rem for all of it, 33 without the next products, 17 for the time and the buttons
+// (1366x768 and 1280x720 keep the chips; a 1024 px screen's one column is a strip 14 rem high).
+@container (max-height: 43rem) {
+    .giz-home-pass__next { display: none; }
+}
+
+@container (max-height: 34rem) {
+    .giz-home-pass__have { display: none; }
+    .giz-home-pass__acts { margin-top: auto; }
+}
+
+// A wide strip: the time and the buttons side by side.
+@container (max-height: 18rem) {
+    .giz-home-pass {
+        flex-direction: row;
+        align-items: center;
+        gap: 3.2rem;
+    }
+
+    .giz-home-pass__line {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .giz-home-pass__line::before { display: none; }
+
+    .giz-home-pass__now { padding-bottom: 0; }
+
+    .giz-home-pass__acts {
+        flex: 0 1 36rem;
+        margin-top: 0;
     }
 }

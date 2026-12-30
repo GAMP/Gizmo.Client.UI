@@ -183,7 +183,7 @@
         public const string SHELL_RESV_NOTIF_MSG_PAY_KEPT = nameof(SHELL_RESV_NOTIF_MSG_PAY_KEPT);
         public const string SHELL_PASS_DEBT = nameof(SHELL_PASS_DEBT);
         public const string SHELL_PASS_NO_LIMIT = nameof(SHELL_PASS_NO_LIMIT);
-        public const string SHELL_HOME_RECENT = nameof(SHELL_HOME_RECENT);
+        public const string SHELL_HOME_OFTEN = nameof(SHELL_HOME_OFTEN);
         public const string SHELL_HANDOVER_KEPT = nameof(SHELL_HANDOVER_KEPT);
         public const string SHELL_DEPOSIT_FAILED_TITLE = nameof(SHELL_DEPOSIT_FAILED_TITLE);
         public const string SHELL_DEPOSIT_RETRY = nameof(SHELL_DEPOSIT_RETRY);

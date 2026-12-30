@@ -40,26 +40,51 @@
             <div class="giz-home-pass__chips">
                 @if (HasPoints)
                 {
-                    <span class="giz-home-pass__chip giz-home-pass__chip--points"><i class="ph-fill ph-coins"></i>@PointsText</span>
+                    <span class="giz-home-pass__chip giz-home-pass__chip--points"><i class="ph-fill ph-coins"></i><span class="giz-home-pass__chip-sum">@PointsText</span></span>
                 }
                 @if (HasCredit)
                 {
                     <span class="giz-home-pass__chip" title="@CreditNote">
                         <i class="ph-fill ph-credit-card"></i>
                         @CreditLabel
-                        @if (CreditUnlimited)
+                        @if (CreditIsMixed)
+                        {
+                            <span class="giz-home-pass__credit-part">
+                                <i class="ph-bold ph-clock giz-home-pass__credit-kind"></i>
+                                @if (TimeCreditUnlimited)
+                                {
+                                    <i class="ph-bold ph-infinity giz-home-pass__chip-sign"></i>
+                                }
+                                else
+                                {
+                                    <span class="giz-home-pass__chip-sum">@CreditLimitText</span>
+                                }
+                            </span>
+                            <span class="giz-home-pass__credit-part">
+                                <i class="ph-bold ph-shopping-cart-simple giz-home-pass__credit-kind"></i>
+                                @if (SalesCreditUnlimited)
+                                {
+                                    <i class="ph-bold ph-infinity giz-home-pass__chip-sign"></i>
+                                }
+                                else
+                                {
+                                    <span class="giz-home-pass__chip-sum">@CreditLimitText</span>
+                                }
+                            </span>
+                        }
+                        else if (CreditUnlimited)
                         {
                             <i class="ph-bold ph-infinity giz-home-pass__chip-sign"></i>
                         }
                         else
                         {
-                            <span>@CreditLimitText</span>
+                            <span class="giz-home-pass__chip-sum">@CreditLimitText</span>
                         }
                     </span>
                 }
                 @if (HasDebt)
                 {
-                    <span class="giz-home-pass__chip giz-home-pass__chip--debt"><i class="ph-fill ph-warning-circle"></i>@DebtText</span>
+                    <span class="giz-home-pass__chip giz-home-pass__chip--debt"><i class="ph-fill ph-warning-circle"></i>@DebtLabel<span class="giz-home-pass__chip-sum">@DebtSum</span></span>
                 }
             </div>
         </div>

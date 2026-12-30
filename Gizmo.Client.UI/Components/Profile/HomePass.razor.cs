@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using Gizmo.Client.UI.Localization.Resources;
 using Gizmo.Client.UI.Localization.Services;
@@ -27,7 +28,11 @@ namespace Gizmo.Client.UI.Components
 
         private static readonly Regex _numbers = new(@"\d+");
 
+        private readonly CancellationTokenSource _lifetime = new();
+
         private DateTime _loadedAt = DateTime.MinValue;
+
+        private bool _reloadPending;
 
         [CascadingParameter] protected GrafitLocalizationService GrafitLocalization { get; set; }
 
@@ -42,13 +47,13 @@ namespace Gizmo.Client.UI.Components
         [Inject] UserMenuViewService UserMenuViewService { get; set; }
         [Inject] IClientDialogService DialogService { get; set; }
 
-        private IReadOnlyList<TimeProductViewState> Queue => TimeProductsViewState.IsInitialized == true
-            ? TimeProductsViewState.TimeProducts
+        private IReadOnlyList<TimeProductViewState> Queue => TimeProductsViewState.IsInitialized == false
+            ? Array.Empty<TimeProductViewState>()
+            : TimeProductsViewState.TimeProducts
                 .Where(product => product.ActivationOrder.HasValue)
                 .OrderBy(product => product.ActivationOrder)
                 .Take(QUEUE_ROWS)
-                .ToList()
-            : Array.Empty<TimeProductViewState>();
+                .ToList();
 
         private TimeProductViewState Now => Queue.FirstOrDefault();
 
@@ -61,9 +66,9 @@ namespace Gizmo.Client.UI.Components
             get
             {
                 TimeSpan? total = UserBalanceViewState.Time.HasValue ? TimeLeft.NotNegative(UserBalanceViewState.Time) : null;
-                var own = HoursMinutes(Now?.RemainingTime);
+                var own = HoursMinutes(Now?.UsableTime is { Length: > 0 } usable && usable != "-" ? usable : Now?.RemainingTime);
 
-                if (own is TimeSpan left && total is TimeSpan all && ReservationCut.Cutoff(UserBalanceViewState).HasValue)
+                if (own is TimeSpan left && total is TimeSpan all)
                     return left < all ? left : all;
 
                 return own ?? total;
@@ -93,19 +98,29 @@ namespace Gizmo.Client.UI.Components
 
         private bool HasCredit => HasTimeCredit || HasSalesCredit;
 
-        private bool CreditUnlimited => (HasTimeCredit && Credit.TimeCreditType == CreditType.Unlimited)
-            || (HasSalesCredit && Credit.SalesCreditType == CreditType.Unlimited);
+        private bool TimeCreditUnlimited => HasTimeCredit && Credit.TimeCreditType == CreditType.Unlimited;
+
+        private bool SalesCreditUnlimited => HasSalesCredit && Credit.SalesCreditType == CreditType.Unlimited;
+
+        private bool CreditUnlimited => TimeCreditUnlimited || SalesCreditUnlimited;
+
+        private bool CreditIsMixed => HasTimeCredit && HasSalesCredit && TimeCreditUnlimited != SalesCreditUnlimited;
 
         private string CreditLabel => GrafitLocalization.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_USER_PROFILE_HEADER_CREDIT));
 
         private string CreditLimitText => Credit.CreditLimit.ToString("C", CultureInfo.CurrentCulture);
 
-        private string CreditNote => CreditUnlimited ? CreditLabel : $"{CreditLabel} {CreditLimitText}";
+        private string CreditNote => string.Join(Environment.NewLine, new[]
+            {
+                HasTimeCredit ? GrafitLocalization.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_USER_PROFILE_CREDIT_TOOLTIP_TIME_CREDIT_DESCRIPTION)) : null,
+                HasSalesCredit ? GrafitLocalization.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_USER_PROFILE_CREDIT_TOOLTIP_SALES_CREDIT_DESCRIPTION)) : null,
+            }.Where(line => !string.IsNullOrEmpty(line)));
 
         private bool HasDebt => UserBalanceViewState.Outstanding > 0;
 
-        private string DebtText => GrafitLocalization.GetString(GrafitResourceKeys.SHELL_PASS_DEBT,
-            UserBalanceViewState.Outstanding.ToString("C", CultureInfo.CurrentCulture));
+        private string DebtLabel => GrafitLocalization.GetString(GrafitResourceKeys.SHELL_PASS_DEBT);
+
+        private string DebtSum => UserBalanceViewState.Outstanding.ToString("C", CultureInfo.CurrentCulture);
 
         private bool CanTopUp => UserOnlineDepositViewState.IsEnabled;
 
@@ -143,8 +158,34 @@ namespace Gizmo.Client.UI.Components
 
         private async Task LoadQueueAsync()
         {
-            if (DateTime.UtcNow - _loadedAt < RELOAD_SPACING || (_loadedAt != DateTime.MinValue && !ShellActivity.IsActive))
+            if (_loadedAt != DateTime.MinValue && !ShellActivity.IsActive)
                 return;
+
+            var wait = _loadedAt + RELOAD_SPACING - DateTime.UtcNow;
+
+            if (wait > TimeSpan.Zero)
+            {
+                if (_reloadPending)
+                    return;
+
+                _reloadPending = true;
+
+                try
+                {
+                    await Task.Delay(wait, _lifetime.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    return;
+                }
+                finally
+                {
+                    _reloadPending = false;
+                }
+
+                if (!ShellActivity.IsActive)
+                    return;
+            }
 
             _loadedAt = DateTime.UtcNow;
 
@@ -161,6 +202,12 @@ namespace Gizmo.Client.UI.Components
 
         private void OnBalanceChanged(object sender, EventArgs e) => DispatchWorkflow(LoadQueueAsync);
 
+        private void OnActivityChanged()
+        {
+            if (ShellActivity.IsActive)
+                DispatchWorkflow(LoadQueueAsync);
+        }
+
         protected override async Task OnInitializedAsync()
         {
             this.SubscribeChange(UserBalanceViewState);
@@ -171,6 +218,7 @@ namespace Gizmo.Client.UI.Components
             this.SubscribeChange(AssistanceRequestViewState);
 
             UserBalanceViewState.OnChange += OnBalanceChanged;
+            ShellActivity.Changed += OnActivityChanged;
 
             await LoadQueueAsync();
 
@@ -179,7 +227,10 @@ namespace Gizmo.Client.UI.Components
 
         public override void Dispose()
         {
+            ShellActivity.Changed -= OnActivityChanged;
             UserBalanceViewState.OnChange -= OnBalanceChanged;
+
+            _lifetime.Cancel();
 
             this.UnsubscribeChange(AssistanceRequestViewState);
             this.UnsubscribeChange(UserOnlineDepositViewState);

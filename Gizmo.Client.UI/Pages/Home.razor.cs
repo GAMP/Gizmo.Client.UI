@@ -29,6 +29,8 @@ namespace Gizmo.Client.UI.Pages
 
         [CascadingParameter] ShellAssembly Assembly { get; set; }
 
+        [CascadingParameter] ShellSignIn SignIn { get; set; }
+
         private bool _holdsAssembly;
 
         #region CONSTANTS
@@ -328,6 +330,9 @@ namespace Gizmo.Client.UI.Pages
         {
             get
             {
+                if (SignIn?.MyAppsLoaded != true)
+                    return Array.Empty<AppViewState>();
+
                 var catalogue = _apps.Any() ? _apps : ViewState.PopularApplications;
 
                 return FavoritesViewState.Executables
@@ -349,7 +354,7 @@ namespace Gizmo.Client.UI.Pages
                     return GrafitLocalization.GetString(GrafitResourceKeys.SHELL_HOME_GAMES_SECTION);
 
                 if (MyApps.Any(mine => mine.ApplicationId == strip[0].ApplicationId))
-                    return GrafitLocalization.GetString(GrafitResourceKeys.SHELL_HOME_RECENT);
+                    return GrafitLocalization.GetString(GrafitResourceKeys.SHELL_HOME_OFTEN);
 
                 return strip.All(IsPopularApp)
                     ? GrafitLocalization.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_GEN_POPULAR_APPS))
@@ -705,16 +710,20 @@ namespace Gizmo.Client.UI.Pages
                 _apps = Enumerable.Empty<AppViewState>();
             }
 
+            ReleaseAssembly();
+
             try
             {
                 await FavoritesViewService.RefilterAsync(_lifetime.Token);
+                SignIn?.MarkMyAppsLoaded();
+            }
+            catch (OperationCanceledException)
+            {
             }
             catch (Exception exception)
             {
                 Logger.LogError(exception, "Could not load the customer's most launched apps for the home page.");
             }
-
-            ReleaseAssembly();
 
             await base.OnInitializedAsync();
         }
