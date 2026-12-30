@@ -1,0 +1,65 @@
+﻿@namespace Gizmo.Client.UI.Components
+@inherits CustomDOMComponentBase
+@using Microsoft.AspNetCore.Components.Forms
+
+<HostedDialog>
+    <div class="giz-client-dialog giz-change-username-dialog">
+        <div class="giz-client-dialog__header">
+            <div class="giz-client-dialog__header__title">@LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_CHANGE_USERNAME_TITLE))</div>
+            @if (!ViewState.IsComplete)
+            {
+                <div class="giz-client-dialog__header__subtitle">@LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_CHANGE_USERNAME_MESSAGE))</div>
+            }
+        </div>
+
+        @if (!ViewState.IsComplete)
+        {
+            <div class="giz-client-dialog__body">
+                <EditForm EditContext="@UserChangeUsernameService.EditContext">
+                    <div class="giz-form-input">
+                        <TextInput UpdateOnInput="true"
+                                   Value="@ViewState.Username"
+                                   ValueChanged="@((string value) => UserChangeUsernameService.SetUsername(value))"
+                                   ValueExpression="@(() => ViewState.Username)"
+                                   Size="InputSizes.Small"
+                                   IsFullWidth="true"
+                                   MaxLength="30"
+                                   Label="@LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_CHANGE_USERNAME_NEW_USERNAME))" />
+                    </div>
+                </EditForm>
+                @if (!string.IsNullOrEmpty(ViewState.ErrorMessage))
+                {
+                    <div class="giz-change-username-dialog-message">@ViewState.ErrorMessage</div>
+                }
+            </div>
+            <div class="giz-client-dialog__footer">
+                <Button IsDisabled="@(ViewState.IsValid == false || ViewState.IsLoading)"
+                        Color="ButtonColors.Accent"
+                        Size="ButtonSizes.Large"
+                        IsFullWidth="true"
+                        @onclick="@(() => UserChangeUsernameService.SubmitAsync())"
+                        Text="@LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_CHANGE_USERNAME_SUBMIT))" />
+                <Button Variant="ButtonVariants.Outline"
+                        Size="ButtonSizes.Large"
+                        IsFullWidth="true"
+                        IsDisabled="@ViewState.IsLoading"
+                        @onclick="@(() => CloseDialog())"
+                        Text="@LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_CHANGE_USERNAME_LATER))" />
+            </div>
+        }
+        else
+        {
+            <div class="giz-client-alert-dialog">
+                <div class="giz-client-alert-dialog__icon giz-client-alert-dialog__icon--success">
+                    <Icon Size="IconSizes.Large" SVGIcon="Icons.Check" />
+                </div>
+                <div class="giz-client-alert-dialog__body">
+                    @LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_GEN_SUCCESS))
+                </div>
+                <div class="giz-client-alert-dialog__footer">
+                    <Button Variant="ButtonVariants.Outline" Size="ButtonSizes.Large" @onclick="@(() => CloseDialog())" Text="@LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_GEN_CLOSE))" />
+                </div>
+            </div>
+        }
+    </div>
+</HostedDialog>

@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using Gizmo.Client;
 using Gizmo.Client.UI.Services;
@@ -26,6 +27,12 @@ namespace Gizmo.Client.UI.Pages.Registration
 
         [Inject]
         NavigationService NavigationService { get; set; }
+
+        private Icons GetProviderIcon()
+        {
+            var channelGuid = RegistrationSession.SelectedProvider?.ChannelGuid ?? Guid.Empty;
+            return ChannelIcons.ResolveChannelIcon(channelGuid);
+        }
 
         public void OnCloseButtonClickHandler()
         {

@@ -1,27 +1,88 @@
 @namespace Gizmo.Client.UI.Pages.Registration
 @inherits CustomDOMComponentBase
 
-<ConfirmationCodeCard EditContext="@UserRegistrationConfirmationViewService.EditContext"
-                      Title="@LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_REGISTRATION_SIGN_UP_TITLE))"
-                      Subtitle="@ViewState.ConfirmationCodeMessage"
-                      ConfirmationCode="@ViewState.ConfirmationCode"
-                      CodeChanged="@((string value) => UserRegistrationConfirmationViewService.SetConfirmationCode(value))"
-                      CodeExpression="@(() => ViewState.ConfirmationCode)"
-                      IsLoading="@ViewState.IsLoading"
-                      IsValid="@ViewState.IsValid"
-                      HasError="@ViewState.HasError"
-                      ErrorMessage="@ViewState.ErrorMessage"
-                      OnConfirm="@UserRegistrationConfirmationViewService.Confirm"
-                      OnCloseError="@OnCloseButtonClickHandler"
-                      SecondsLeft="@ViewState.SecondsLeft"
-                      TimerExpired="@ViewState.TimerExpired"
-                      OnResend="@RestartTimer"
-                      SignUpSubtitle="true"
-                      ShowFooter="false">
-    <HeaderLinks>
-        <div class="giz-back-button" @onclick="@NavigateBackAsync">
-            <Icon SVGIcon="Icons.ArrowLeft_Client" Size="IconSizes.ExtraSmall" />
-        </div>
-        <div class="giz-login-new-user">@LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_LOGIN_ALREADY_A_MEMBER)) <RegistrationSignInLink>@LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_REGISTRATION_SIGN_IN))</RegistrationSignInLink></div>
-    </HeaderLinks>
-</ConfirmationCodeCard>
+@if (ViewState.IsCall || ViewState.IsPush)
+{
+    <LoginCard>
+        <CardHeader>
+            <div class="giz-login-links">
+                <div class="giz-back-button" @onclick="@NavigateBackAsync">
+                    <Icon SVGIcon="Icons.ArrowLeft_Client" Size="IconSizes.ExtraSmall" />
+                </div>
+                <div class="giz-login-new-user">@LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_LOGIN_ALREADY_A_MEMBER)) <RegistrationSignInLink>@LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_REGISTRATION_SIGN_IN))</RegistrationSignInLink></div>
+            </div>
+            <div class="giz-login-alerts"></div>
+        </CardHeader>
+        <CardBody>
+            <div class="giz-registration-redirect">
+                <div class="giz-registration-redirect__provider">
+                    <div class="giz-registration-redirect__provider-icon">
+                        <Icon SVGIcon="@GetProviderIcon()" />
+                    </div>
+                    <div class="giz-registration-redirect__provider-text">
+                        <div class="giz-registration-redirect__title">
+                            @(ViewState.IsCall
+                                ? LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_PASSWORD_RECOVERY_CALL_TITLE))
+                                : LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_PASSWORD_RECOVERY_PUSH_TITLE)))
+                        </div>
+                        <div class="giz-registration-redirect__subtitle">
+                            @(ViewState.IsCall
+                                ? LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_REGISTRATION_CALL_SUBTITLE))
+                                : LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_REGISTRATION_PUSH_SUBTITLE)))
+                        </div>
+                    </div>
+                </div>
+
+                <div class="giz-registration-redirect__info">
+                    <Icon SVGIcon="Icons.Info_Client" Size="IconSizes.ExtraSmall" Class="giz-registration-redirect__info-icon" />
+                    <span>@ViewState.ConfirmationCodeMessage</span>
+                </div>
+
+                <div class="giz-registration-redirect__status @(ViewState.IsExpired ? "giz-registration-redirect__status--expired" : null)">
+                    <span class="giz-registration-redirect__status-dot @(ViewState.IsExpired ? "giz-registration-redirect__status-dot--expired" : null)"></span>
+                    @if (ViewState.IsExpired)
+                    {
+                        <span>@LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_REGISTRATION_REDIRECT_SESSION_EXPIRED))</span>
+                    }
+                    else
+                    {
+                        <span>@LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_PASSWORD_RECOVERY_WAITING_CONFIRMATION)) @ViewState.TimerDisplay</span>
+                    }
+                </div>
+
+                <div class="giz-registration-redirect__expired-actions">
+                    <button class="giz-registration-redirect__btn-primary" type="button" @onclick="@UserRegistrationConfirmationViewService.SelectOtherMethod">
+                        @LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_REGISTRATION_SELECT_OTHER_METHOD))
+                    </button>
+                </div>
+            </div>
+        </CardBody>
+    </LoginCard>
+}
+else
+{
+    <ConfirmationCodeCard EditContext="@UserRegistrationConfirmationViewService.EditContext"
+                          Title="@LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_REGISTRATION_SIGN_UP_TITLE))"
+                          Subtitle="@ViewState.ConfirmationCodeMessage"
+                          ConfirmationCode="@ViewState.ConfirmationCode"
+                          CodeChanged="@((string value) => UserRegistrationConfirmationViewService.SetConfirmationCode(value))"
+                          CodeExpression="@(() => ViewState.ConfirmationCode)"
+                          IsLoading="@ViewState.IsLoading"
+                          IsValid="@ViewState.IsValid"
+                          HasError="@ViewState.HasError"
+                          ErrorMessage="@ViewState.ErrorMessage"
+                          OnConfirm="@UserRegistrationConfirmationViewService.Confirm"
+                          OnCloseError="@OnCloseButtonClickHandler"
+                          SecondsLeft="@ViewState.SecondsLeft"
+                          TimerExpired="@ViewState.TimerExpired"
+                          OnResend="@RestartTimer"
+                          SignUpSubtitle="true"
+                          ShowFooter="false">
+        <HeaderLinks>
+            <div class="giz-back-button" @onclick="@NavigateBackAsync">
+                <Icon SVGIcon="Icons.ArrowLeft_Client" Size="IconSizes.ExtraSmall" />
+            </div>
+            <div class="giz-login-new-user">@LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_LOGIN_ALREADY_A_MEMBER)) <RegistrationSignInLink>@LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_REGISTRATION_SIGN_IN))</RegistrationSignInLink></div>
+        </HeaderLinks>
+    </ConfirmationCodeCard>
+}

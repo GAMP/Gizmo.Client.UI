@@ -16,7 +16,14 @@
                 <div class="giz-client-dialog__header__title">@LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_CONFIRM_RESERVATION_DIALOG_PAYMENT_STEP_TITLE))</div>
             }
 
-            @if (!HostReservationViewState.ReservationTimeReached && ConfirmReservationDialogViewService.ViewState.Step != 2)
+            @* After the reservation's start the dialog normally stays until the code is entered: the server ends the session of
+               somebody who is not part of the reservation, so there is nothing to go back to. A venue that keeps running sessions
+               does not end it, and without a way out that customer would be locked out of the client while the session is billed.
+               So there the code step stays closable. The payment step is left as it was: it holds a customer who is part of
+               the reservation to paying for it. *@
+            @if ((!HostReservationViewState.ReservationTimeReached
+                    || (HostReservationViewState.SessionEvictionDisabled && ConfirmReservationDialogViewService.ViewState.Step == 0))
+                 && ConfirmReservationDialogViewService.ViewState.Step != 2)
             {
                 <IconButton SVGIcon="Icons.Close" Variant="ButtonVariants.Text" Size="ButtonSizes.Small" Class="close-btn" @onclick="() => Ignore()" />
             }
@@ -29,7 +36,8 @@
                 <div class="giz-client-dialog__body">
                     <div class="giz-confirm-reservation-dialog-confirm">
                         <div class="giz-confirm-reservation-dialog-confirm__message">
-                            @((MarkupString)LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_CONFIRM_RESERVATION_DIALOG_CONFIRMATION_STEP_MESSAGE)))
+                            @* when the venue keeps running sessions the code is not what lets the session go on, so the text must not tie the two *@
+                            @((MarkupString)LocalizationService.GetString(HostReservationViewState.SessionEvictionDisabled ? nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_CONFIRM_RESERVATION_DIALOG_CONFIRMATION_STEP_SESSION_KEPT_MESSAGE) : nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_CONFIRM_RESERVATION_DIALOG_CONFIRMATION_STEP_MESSAGE)))
                         </div>
                         <div class="giz-confirm-reservation-dialog-confirm__input">
                             <PasswordInput UpdateOnInput="true"

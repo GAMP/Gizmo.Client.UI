@@ -27,7 +27,8 @@
                 {
                     <Alert AlertType="AlertTypes.Warning"
                            Title="@LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_LOGIN_RESERVATION_WARNING_TITLE), HostReservationViewState.Time.GetValueOrDefault().ToShortTimeString())"
-                           Text="@LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_HOST_RESERVATION_LOGIN_NOTIFICATION_TIME_REACHED_MESSAGE))" />
+                           Text="@LocalizationService.GetString(HostReservationViewState.SessionEvictionDisabled ? nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_HOST_RESERVATION_LOGIN_NOTIFICATION_TIME_REACHED_SESSION_KEPT_MESSAGE) : nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_HOST_RESERVATION_LOGIN_NOTIFICATION_TIME_REACHED_MESSAGE))" />
+                    @* when the venue keeps running sessions the session is not ended for the reservation, so the text above must not say it will be *@
                 }
             }
         </div>

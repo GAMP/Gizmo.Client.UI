@@ -19,7 +19,8 @@
         <div class="giz-reservation-notification__body">
             <div class="giz-reservation-notification__body__title">@LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_CONFIRM_RESERVATION_NOTIFICATION_CONFIRMATION_STEP_TITLE))</div>
             <div class="giz-reservation-notification__body__message">
-                @((MarkupString)LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_CONFIRM_RESERVATION_NOTIFICATION_CONFIRMATION_STEP_MESSAGE)))
+                @* when the venue keeps running sessions the code is not what lets the session go on, so the text must not tie the two *@
+                @((MarkupString)LocalizationService.GetString(HostReservationViewState.SessionEvictionDisabled ? nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_CONFIRM_RESERVATION_NOTIFICATION_CONFIRMATION_STEP_SESSION_KEPT_MESSAGE) : nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_CONFIRM_RESERVATION_NOTIFICATION_CONFIRMATION_STEP_MESSAGE)))
             </div>
             <div class="giz-reservation-notification__body__actions">
                 <Button Text="@LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_CONFIRM_RESERVATION_NOTIFICATION_CONFIRMATION_STEP_CONFIRM_BUTTON))"

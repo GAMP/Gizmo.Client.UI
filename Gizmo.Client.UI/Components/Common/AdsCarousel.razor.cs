@@ -25,6 +25,8 @@ namespace Gizmo.Client.UI.Components
 
         private int _selectedIndex;
 
+        private int _positionedCount = -1;
+
         #endregion
 
         #region PROPERTIES
@@ -252,16 +254,30 @@ namespace Gizmo.Client.UI.Components
             }
         }
 
-        protected override Task OnFirstAfterRenderAsync()
+        protected override async Task OnAfterRenderAsync(bool firstRender)
         {
+            LayoutItems();
+            await base.OnAfterRenderAsync(firstRender);
+        }
+
+        private void LayoutItems()
+        {
+            if (_items.Count == _positionedCount)
+                return;
+
+            _positionedCount = _items.Count;
+
             if (_items.Count > 2)
             {
-                _items[GetItemIndex(0, -1)].ShowInPosition(1, 1, ViewState.Advertisements.Count() == 3);
+                _items[GetItemIndex(0, -1)].ShowInPosition(1, 1, _items.Count == 3);
                 _items[0].ShowInPosition(2, 1, false);
-                _items[GetItemIndex(0, 1)].ShowInPosition(3, 1, ViewState.Advertisements.Count() == 3);
+                _items[GetItemIndex(0, 1)].ShowInPosition(3, 1, _items.Count == 3);
             }
-
-            return base.OnFirstAfterRenderAsync();
+            else
+            {
+                foreach (var item in _items)
+                    item.Clear();
+            }
         }
 
         protected override void OnInitialized()
