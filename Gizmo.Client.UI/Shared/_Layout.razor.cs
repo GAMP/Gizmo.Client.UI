@@ -135,7 +135,7 @@ namespace Gizmo.Client.UI.Shared
 
         private bool _resumed;
 
-        [CascadingParameter] protected ShellIntro Intro { get; set; }
+        [CascadingParameter] protected ShellSignIn SignIn { get; set; }
 
         private enum AssemblyStage { Loading, Revealing, Done }
 
@@ -208,7 +208,7 @@ namespace Gizmo.Client.UI.Shared
                 await Task.WhenAll(Task.Delay(BootShortest), released);
 
                 _stage = AssemblyStage.Revealing;
-                Intro?.MarkPlayed();
+                SignIn?.MarkIntroPlayed();
                 await InvokeAsync(StateHasChanged);
 
                 await Task.Delay(AssemblyLength);
@@ -250,7 +250,7 @@ namespace Gizmo.Client.UI.Shared
 
         protected override async Task OnInitializedAsync()
         {
-            if (Intro?.Played == true)
+            if (SignIn?.IntroPlayed == true)
             {
                 _stage = AssemblyStage.Done;
                 _resumed = true;

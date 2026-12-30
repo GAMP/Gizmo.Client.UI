@@ -4,7 +4,8 @@
 // canvas handed over to it, so the shell's own thread only does what needs the page: ten times a second
 // it tells the worker where the blocks that hold snow are (the tops of wide blocks and pills, the top
 // bar's pills for the icicles and the garland), where popups, dialogs and tooltips are (the snow is cut
-// out of them) and whether the curtain after sign-in is up; it passes the pointer on; and it decides
+// out of them in their own shape, every frame while one opens, closes, fades or grows) and whether the
+// curtain after sign-in is up; it passes the pointer on; and it decides
 // whether a press grabs a snowball, starts rolling one or is the shell's. A snowball starts only on the
 // shell's plain background, and one lying over something clickable lets the press through, so the
 // mode never takes a click, a selection or a scroll from the shell.
@@ -40,7 +41,7 @@
   })();
 
   let worker = null, canvas = null, failed = false, running = false, paused = false, wanted = false, waitMo = null;
-  let season = 240, stats = {}, balls = [], masks = [], curtainUp = false, layoutKey = "", tick = 0, nextId = 1;
+  let season = 240, stats = {}, balls = [], masks = [], curtainUp = false, layoutKey = "", maskKey = "", tick = 0, nextId = 1;
   const recs = [], byEl = new WeakMap(), gone = [], drop = [];
   let eaveRecs = [];
   let sawLogin = false, inShell = false;
@@ -109,7 +110,7 @@
     }
     eaveRecs = eaveRecs.filter((E) => E.box.isConnected);
 
-    popupEls = [...document.querySelectorAll(POPUPS)].filter(popupLike);
+    popupEls = findPopups();
 
     // into the shell from the sign-in screen: the storm; out of it: the snowballs are swept away
     const shell = !!document.querySelector(".giz-top-bar");
@@ -124,9 +125,37 @@
   // ---------------------------------------------------------------- popups, dialogs, tooltips
   const visible = (el) => (el.checkVisibility ? el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) : !!el.offsetParent);
   // the popups are looked for in the page when it changes (scan); here only their places are read
-  let popupEls = [], overEl = null;
+  let popupEls = [], overEl = null, tipEl = null, maskMoving = false;
+  const findPopups = () => [...document.querySelectorAll(POPUPS)].filter(popupLike);
+  const finite = (a) => a.playState === "running" && !(a.effect && a.effect.getTiming().iterations === Infinity);
+  const animating = (el) => el.getAnimations().some(finite);
+  const opacity = (el) => { let a = 1; for (let e = el; e && e !== document.documentElement; e = e.parentElement) a *= +getComputedStyle(e).opacity; return a; };
+  // a popup is often a wrapper (a whole column high) around the card that paints it: the card is the mask
+  const shapes = new WeakMap();
+  function shapeOf(el) {
+    const known = shapes.get(el);
+    if (known && known.isConnected && el.contains(known)) return known;
+    const box = paints(el) ? el : painted(el);
+    if (box) shapes.set(el, box);
+    return box || el;
+  }
+  // the box as it is on screen: rounded like it, cut by its clip-path (the tag's drop), as opaque as it is
+  function maskOf(box, r, s, a) {
+    const k = box.offsetWidth ? r.width / box.offsetWidth : 1;
+    let l = r.left, t = r.top, rt = r.right, b = r.bottom;
+    const clip = /^inset\(([^)]*)\)/.exec(s.clipPath);
+    if (clip) {
+      const v = clip[1].split(" round ")[0].trim().split(/\s+/);
+      const len = (x, whole) => (/%$/.test(x) ? parseFloat(x) / 100 * whole : parseFloat(x) * k) || 0;
+      t += len(v[0], r.height); rt -= len(v[1] || v[0], r.width); b -= len(v[2] || v[0], r.height); l += len(v[3] || v[1] || v[0], r.width);
+    }
+    if (rt - l < 1 || b - t < 1) return null;
+    const rad = (x) => Math.min((/%$/.test(x) ? parseFloat(x) / 100 * Math.min(r.width, r.height) : parseFloat(x) * k) || 0, (rt - l) / 2, (b - t) / 2);
+    return [round(l), round(t), round(rt), round(b), round(rad(s.borderTopLeftRadius)), round(rad(s.borderTopRightRadius)), round(rad(s.borderBottomRightRadius)), round(rad(s.borderBottomLeftRadius)), Math.round(a * 100) / 100];
+  }
   function findMasks() {
     const list = [];
+    let moving = false;
     for (const el of popupEls) {
       if (list.length >= MAXMASK) break;
       if (!el.isConnected) continue;
@@ -134,22 +163,67 @@
       if (r.width * r.height < 400 || r.bottom < 0 || r.top > innerHeight) continue;
       const s = getComputedStyle(el);
       if (!(s.position === "fixed" || s.position === "absolute") || +s.zIndex < 100 || !visible(el)) continue;
-      if (list.some((m) => r.left >= m[0] && r.top >= m[1] && r.right <= m[2] && r.bottom <= m[3])) continue;
-      list.push([r.left, r.top, r.right, r.bottom]);
+      const box = shapeOf(el);
+      const m = box === el ? maskOf(el, r, s, opacity(el)) : maskOf(box, box.getBoundingClientRect(), getComputedStyle(box), opacity(box));
+      if (!m || m[8] < 0.01) continue;
+      if (list.some((o) => m[0] >= o[0] && m[1] >= o[1] && m[2] <= o[2] && m[3] <= o[3] && o[8] >= m[8])) continue;
+      list.push(m);
+      if (m[8] < 1 || animating(el) || (box !== el && animating(box))) moving = true;
     }
-    // the top bar's tooltips are a pseudo-element under their item, the one under the pointer
-    for (let el = overEl; el && el.isConnected; el = el.parentElement) {
-      if (!el.hasAttribute("data-tooltip") || !el.matches(":hover")) continue;
-      if (list.length >= MAXMASK || el.classList.contains("open")) break;
-      const s = getComputedStyle(el, "::after");
-      if (s.content === "none" || s.content === "normal") continue;
-      const r = el.getBoundingClientRect(), w = parseFloat(s.width) + 8 || 160, h = parseFloat(s.height) + 8 || 40, cx = r.left + r.width / 2;
-      list.push([cx - w / 2, r.bottom - 2, cx + w / 2, r.bottom + h + 8]);
+    // the top bar's tooltips are a pseudo-element under their item: the one under the pointer, and the
+    // one still fading out after it
+    for (let el = overEl; el && el.isConnected; el = el.parentElement) if (el.hasAttribute("data-tooltip")) { tipEl = el; break; }
+    if (tipEl && tipEl.isConnected && list.length < MAXMASK) {
+      const s = getComputedStyle(tipEl, "::after"), a = +s.opacity;
+      if (a > 0.01 && s.content !== "none" && s.content !== "normal") {
+        const r = tipEl.getBoundingClientRect(), cx = r.left + r.width / 2, outer = s.boxSizing === "border-box" ? 0 : 1;
+        const w = parseFloat(s.width) + outer * (parseFloat(s.paddingLeft) + parseFloat(s.paddingRight) + parseFloat(s.borderLeftWidth) + parseFloat(s.borderRightWidth));
+        const h = parseFloat(s.height) + outer * (parseFloat(s.paddingTop) + parseFloat(s.paddingBottom) + parseFloat(s.borderTopWidth) + parseFloat(s.borderBottomWidth));
+        const top = r.top + (parseFloat(s.top) || r.height), rad = Math.min(parseFloat(s.borderTopLeftRadius) || 0, h / 2);
+        if (w > 0 && h > 0) list.push([round(cx - w / 2), round(top), round(cx + w / 2), round(top + h), rad, rad, rad, rad, Math.round(a * 100) / 100]);
+        if (a < 1) moving = true;
+      }
+    }
+    // the reservation tag hanging from the HUD stays above the garland, the icicles and the snow
+    const tag = document.querySelector(".giz-resv");
+    if (tag && list.length < MAXMASK && visible(tag)) {
+      const m = maskOf(tag, tag.getBoundingClientRect(), getComputedStyle(tag), opacity(tag));
+      if (m) list.push(m);
+      if (animating(tag)) moving = true;
     }
     masks = list;
+    maskMoving = moving;
     const boot = document.querySelector(".giz-boot");
     curtainUp = !!(boot && visible(boot));
   }
+  function sendMasks() {
+    const key = JSON.stringify(masks) + curtainUp;
+    if (key === maskKey) return;
+    maskKey = key;
+    post({ t: "masks", masks, curtain: curtainUp });
+  }
+  // after a press or a key, and while a popup changes, the masks follow it every frame (a popup opens in
+  // the frame after the click that opens it, and a mask a moment late shows the snow over it or a hole
+  // where it was)
+  let followFrame = 0, followUntil = 0;
+  function follow(ms) {
+    followUntil = Math.max(followUntil, now() + ms);
+    if (!followFrame && running && !paused) followFrame = requestAnimationFrame(followStep);
+  }
+  function followStep() {
+    followFrame = 0;
+    if (!running || paused) return;
+    findMasks();
+    sendMasks();
+    if (maskMoving || now() < followUntil) followFrame = requestAnimationFrame(followStep);
+  }
+  function stopFollowing() { if (followFrame) cancelAnimationFrame(followFrame); followFrame = 0; followUntil = 0; }
+  const kick = () => follow(700);
+  const WATCHED = POPUPS + ", .giz-resv";
+  const hasPopup = (n) => n.nodeType === 1 && (n.matches(WATCHED) || !!n.querySelector(WATCHED));
+  const addsPopup = (rec) => [...rec.addedNodes].some(hasPopup);
+  const touchesPopup = (rec) => !!(rec.target.closest && rec.target.closest(WATCHED))
+    || (rec.type === "attributes" ? popupEls.some((el) => rec.target.contains(el)) : [...rec.removedNodes].some(hasPopup));
   const inMask = (x, y) => { for (const m of masks) if (x >= m[0] && y >= m[1] && x <= m[2] && y <= m[3]) return true; return false; };
 
   // ---------------------------------------------------------------- where everything is, for the worker
@@ -175,17 +249,16 @@
       if (E.rad < 0) E.rad = Math.min(parseFloat(getComputedStyle(E.box).borderBottomLeftRadius) || 0, r.height / 2);
       eaves.push({ x: round(r.left), y: round(r.top), w: round(r.width), h: round(r.height), rad: E.rad, seed: E.seed });
     }
-    const m = { t: "layout", ledges, eaves, masks, curtain: curtainUp, drop: drop.splice(0) };
+    const m = { t: "layout", ledges, eaves, drop: drop.splice(0) };
     const key = JSON.stringify(m);
-    if (key === layoutKey) return;
-    layoutKey = key;
-    post(m);
+    if (key !== layoutKey) { layoutKey = key; post(m); }
+    sendMasks();
   }
 
   // ten times a second, and every frame while the page scrolls
   let scrollFrame = 0;
-  function onScroll() { if (!scrollFrame) scrollFrame = requestAnimationFrame(() => { scrollFrame = 0; measure(); }); }
-  function onResize() { post({ t: "size", vw: innerWidth, vh: innerHeight, dpr: devicePixelRatio || 1 }); for (const R of recs) R.rad = -1; for (const E of eaveRecs) E.rad = -1; layoutKey = ""; measure(); }
+  function onScroll() { if (!scrollFrame) scrollFrame = requestAnimationFrame(() => { scrollFrame = 0; if (masks.length) findMasks(); measure(); }); }
+  function onResize() { post({ t: "size", vw: innerWidth, vh: innerHeight, dpr: devicePixelRatio || 1 }); for (const R of recs) R.rad = -1; for (const E of eaveRecs) E.rad = -1; layoutKey = maskKey = ""; measure(); }
   let ticks = 0;
   function startTicking() { if (!tick) tick = setInterval(() => { if (++ticks % 3 === 0) findMasks(); measure(); }, 100); }
   function stopTicking() { if (tick) clearInterval(tick); tick = 0; }
@@ -265,18 +338,16 @@
 
   function onClick(e) { if (hand.swallow) { hand.swallow = false; e.preventDefault(); e.stopImmediatePropagation(); } }
 
-  // a tooltip shows on hover: look for it right away and once more when its fade-in is done; while the
-  // page scrolls under a still pointer hovers come every frame, so a few times a second is enough
-  let hoverTimers = [], hoverAt = 0;
+  // a tooltip shows on hover and fades in: the masks follow it; while the page scrolls under a still
+  // pointer hovers come every frame, so a few times a second is enough
+  let hoverAt = 0;
   function onHover(e) {
     overEl = e.target;
     if (!running || paused) return;
     const t = now();
     if (t - hoverAt < 120) return;
     hoverAt = t;
-    hoverTimers.forEach(clearTimeout);
-    const again = () => { findMasks(); measure(); };
-    hoverTimers = [setTimeout(again, 30), setTimeout(again, 200)];
+    follow(300);
   }
 
   // ---------------------------------------------------------------- the worker
@@ -322,14 +393,14 @@
         if (!running) { canvas.classList.add("giz-snow-layer--off"); return; }
         post({ t: "start" });
         if (paused) post({ t: "pause" });
-        layoutKey = ""; scan();
+        layoutKey = maskKey = ""; scan();
       })
       .catch(() => { failed = true; api.stop(); });
   }
 
   let mo = null;
-  function pause() { if (!running || paused) return; paused = true; release(); stopTicking(); post({ t: "pause" }); }
-  function resume() { if (!running || !paused) return; paused = false; startTicking(); layoutKey = ""; measure(); post({ t: "resume" }); }
+  function pause() { if (!running || paused) return; paused = true; release(); stopTicking(); stopFollowing(); post({ t: "pause" }); }
+  function resume() { if (!running || !paused) return; paused = false; startTicking(); layoutKey = maskKey = ""; measure(); post({ t: "resume" }); }
 
   // ---------------------------------------------------------------- the season key
   const host = () => !!document.querySelector(".giz-root, .giz-login-content");
@@ -354,21 +425,28 @@
       if (running || !boot()) return;
       running = true; paused = false;
       canvas.classList.remove("giz-snow-layer--off");
-      layoutKey = "";
+      layoutKey = maskKey = "";
       scan();
       // a block with snow taken out (the home hero's next slide) is matched with the one put in its place at
-      // once, so its snow never leaves; anything else is looked at after a short pause
-      mo = mo || new MutationObserver(() => {
-        clearTimeout(scanTimer);
-        if (recs.some((R) => !R.box.isConnected)) scan(); else scanTimer = setTimeout(scan, 120);
+      // once, so its snow never leaves; anything else is looked at after a short pause. A popup that opens,
+      // closes or changes gets its mask right away, before the frame that shows it
+      mo = mo || new MutationObserver((list) => {
+        if (list.some((rec) => rec.type === "childList")) {
+          clearTimeout(scanTimer);
+          if (recs.some((R) => !R.box.isConnected)) scan(); else scanTimer = setTimeout(scan, 120);
+        }
+        const adds = list.some(addsPopup);
+        if (adds) popupEls = findPopups();
+        if (adds || list.some(touchesPopup)) { findMasks(); sendMasks(); follow(400); }
       });
-      mo.observe(document.body, { childList: true, subtree: true });
+      mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
       addEventListener("pointermove", onMove, { passive: true });
       addEventListener("pointerdown", onDown, true);
       addEventListener("pointerup", release, true);
       addEventListener("pointercancel", release, true);
       addEventListener("blur", release);
       addEventListener("click", onClick, true);
+      for (const type of ["pointerdown", "pointerup", "click", "keydown", "input"]) addEventListener(type, kick, { capture: true, passive: true });
       addEventListener("mouseover", onHover, { capture: true, passive: true });
       addEventListener("keydown", onInput, { capture: true, passive: true });
       addEventListener("pointerdown", onInput, { capture: true, passive: true });
@@ -384,6 +462,7 @@
       release();
       running = false; paused = false;
       stopTicking();
+      stopFollowing();
       if (mo) mo.disconnect();
       removeEventListener("pointermove", onMove);
       removeEventListener("pointerdown", onDown, true);
@@ -391,6 +470,7 @@
       removeEventListener("pointercancel", release, true);
       removeEventListener("blur", release);
       removeEventListener("click", onClick, true);
+      for (const type of ["pointerdown", "pointerup", "click", "keydown", "input"]) removeEventListener(type, kick, true);
       removeEventListener("mouseover", onHover, true);
       removeEventListener("keydown", onInput, true);
       removeEventListener("pointerdown", onInput, true);

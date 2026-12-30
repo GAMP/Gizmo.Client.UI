@@ -2,72 +2,91 @@
 @inherits ShellComponentBase
 
 <div class="giz-home-pass">
-    <div class="giz-home-pass__card">
-        <div class="giz-home-pass__top">
-            <span class="giz-home-pass__kick">@GrafitLocalization.GetString(GrafitResourceKeys.SHELL_SIGNUP_CARD)</span>
-            @if (HasClubLogo)
-            {
-                <img class="giz-home-pass__logo" src="@LogoViewState.Logo" alt="" />
-            }
-            else
-            {
-                <i class="ph-fill ph-game-controller giz-home-pass__mark"></i>
-            }
-        </div>
-
-        <div class="giz-home-pass__nick">@Nick</div>
-
-        <div class="giz-home-pass__figs">
-            <div class="giz-home-pass__fig">
-                <small>@GrafitLocalization.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_GEN_BALANCE))</small>
-                <b>@BalanceText</b>
-            </div>
-            <div class="giz-home-pass__fig">
-                <small>@GrafitLocalization.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_GEN_TIME))</small>
-                @if (HasTimeLimit)
+    <div class="giz-home-pass__line">
+        <div class="@NowClass">
+            <span class="giz-home-pass__name" title="@NowName">@NowName</span>
+            <div class="giz-home-pass__left">
+                @if (NowLeft is { Length: > 0 } left)
                 {
-                    <b>@TimeText</b>
+                    <b>@left</b>
+                    @if (UntilText is { Length: > 0 } until)
+                    {
+                        <span>@until</span>
+                    }
                 }
                 else
                 {
                     <b><i class="ph-bold ph-infinity"></i></b>
+                    <span>@GrafitLocalization.GetString(GrafitResourceKeys.SHELL_PASS_NO_LIMIT)</span>
                 }
             </div>
         </div>
-
-        <div class="giz-home-pass__foot">
-            <span class="giz-home-pass__code" aria-hidden="true">
-                @foreach (var bar in Bars)
-                {
-                    <i style="@bar"></i>
-                }
-            </span>
-            @if (SinceText is { Length: > 0 } since)
-            {
-                <span class="giz-home-pass__since">@since</span>
-            }
-        </div>
+        @foreach (var product in Later)
+        {
+            <div class="giz-home-pass__next" @key="product">
+                <span title="@product.TimeProductName">@product.TimeProductName</span>
+                <b>@product.RemainingTime</b>
+            </div>
+        }
     </div>
 
-    @if (Queue.Count > 0)
+    @if (HasPoints || HasCredit || HasDebt)
     {
-        <div class="giz-home-pass__queue">
+        <div class="giz-home-pass__have">
             <div class="giz-caption giz-caption--rule">
-                <span>@GrafitLocalization.GetString(GrafitResourceKeys.SHELL_HOME_YOUR_TIME)</span>
+                <span>@GrafitLocalization.GetString(GrafitResourceKeys.SHELL_PASS_HAVE)</span>
                 <span class="giz-caption__rule"></span>
-                @if (UntilText is { Length: > 0 } until)
+            </div>
+            <div class="giz-home-pass__chips">
+                @if (HasPoints)
                 {
-                    <span class="giz-home-pass__until">@until</span>
+                    <span class="giz-home-pass__chip giz-home-pass__chip--points"><i class="ph-fill ph-coins"></i><span class="giz-home-pass__chip-sum">@PointsText</span></span>
+                }
+                @if (HasCredit)
+                {
+                    <span class="giz-home-pass__chip" title="@CreditNote">
+                        <i class="ph-fill ph-credit-card"></i>
+                        @CreditLabel
+                        @if (CreditIsMixed)
+                        {
+                            <span class="giz-home-pass__credit-part">
+                                <i class="ph-bold ph-clock giz-home-pass__credit-kind"></i>
+                                @if (TimeCreditUnlimited)
+                                {
+                                    <i class="ph-bold ph-infinity giz-home-pass__chip-sign"></i>
+                                }
+                                else
+                                {
+                                    <span class="giz-home-pass__chip-sum">@CreditLimitText</span>
+                                }
+                            </span>
+                            <span class="giz-home-pass__credit-part">
+                                <i class="ph-bold ph-shopping-cart-simple giz-home-pass__credit-kind"></i>
+                                @if (SalesCreditUnlimited)
+                                {
+                                    <i class="ph-bold ph-infinity giz-home-pass__chip-sign"></i>
+                                }
+                                else
+                                {
+                                    <span class="giz-home-pass__chip-sum">@CreditLimitText</span>
+                                }
+                            </span>
+                        }
+                        else if (CreditUnlimited)
+                        {
+                            <i class="ph-bold ph-infinity giz-home-pass__chip-sign"></i>
+                        }
+                        else
+                        {
+                            <span class="giz-home-pass__chip-sum">@CreditLimitText</span>
+                        }
+                    </span>
+                }
+                @if (HasDebt)
+                {
+                    <span class="giz-home-pass__chip giz-home-pass__chip--debt"><i class="ph-fill ph-warning-circle"></i>@DebtLabel<span class="giz-home-pass__chip-sum">@DebtSum</span></span>
                 }
             </div>
-            @foreach (var product in Queue)
-            {
-                <div class="@RowClass(product)">
-                    <span class="giz-home-pass__dot"></span>
-                    <span class="giz-home-pass__name">@product.TimeProductName</span>
-                    <span class="giz-home-pass__left">@product.RemainingTime</span>
-                </div>
-            }
         </div>
     }
 
@@ -76,18 +95,19 @@
         <div class="giz-home-pass__acts">
             @if (CanTopUp)
             {
-                <button type="button" class="giz-home-pass__act" @onclick="@TopUp">
-                    <span class="giz-home-pass__act-icon"><i class="ph-fill ph-wallet"></i></span>
-                    <span class="giz-home-pass__act-text">@GrafitLocalization.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_MENU_BALANCE_TOOLTIP_TOP_UP))</span>
-                    <i class="ph-bold ph-caret-right giz-home-pass__act-go"></i>
+                <button type="button" class="giz-home-pass__top-up" @onclick="@TopUp">
+                    <i class="ph-fill ph-wallet"></i>
+                    <span>@GrafitLocalization.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_MENU_BALANCE_TOOLTIP_TOP_UP))</span>
                 </button>
             }
             @if (CanCallAdmin)
             {
-                <button type="button" class="giz-home-pass__act" @onclick="@CallAdmin" @onclick:stopPropagation="true">
-                    <span class="giz-home-pass__act-icon"><i class="ph-bold ph-bell-ringing"></i></span>
-                    <span class="giz-home-pass__act-text">@GrafitLocalization.GetString(GrafitResourceKeys.SHELL_HOME_CALL_ADMIN)</span>
-                    <i class="ph-bold ph-caret-right giz-home-pass__act-go"></i>
+                <button type="button" class="@CallClass" aria-label="@CallAdminText" title="@CallTooltip" @onclick="@CallAdmin" @onclick:stopPropagation="true">
+                    <i class="ph-bold ph-bell-ringing"></i>
+                    @if (!CanTopUp)
+                    {
+                        <span>@CallAdminText</span>
+                    }
                 </button>
             }
         </div>

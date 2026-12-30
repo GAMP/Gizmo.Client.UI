@@ -30,7 +30,7 @@ public partial class App : ComponentBase, IDisposable
 
     protected GrafitLocalizationService GrafitLocalization { get; private set; }
 
-    protected ShellIntro Intro { get; } = new();
+    protected ShellSignIn SignIn { get; } = new();
 
     private DotNetObjectReference<App> _selfRef;
 
@@ -101,7 +101,7 @@ public partial class App : ComponentBase, IDisposable
     private void OnLoginStatusChanged(object sender, EventArgs e)
     {
         if (!LoginStatusViewState.IsLoggedIn)
-            Intro.Reset();
+            SignIn.Reset();
     }
 
     public void Dispose()

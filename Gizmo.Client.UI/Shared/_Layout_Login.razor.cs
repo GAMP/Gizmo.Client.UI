@@ -58,6 +58,10 @@ namespace Gizmo.Client.UI.Shared
 
         [Inject()]
         HostReservationViewState HostReservationViewState { get; set; }
+
+        private string ReservationNoticeText => LocalizationService.GetString(ClientFeatures.SessionsKept(HostReservationViewState)
+            ? nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_HOST_RESERVATION_LOGIN_NOTIFICATION_TIME_REACHED_SESSION_KEPT_MESSAGE)
+            : nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_HOST_RESERVATION_LOGIN_NOTIFICATION_TIME_REACHED_MESSAGE));
         
         [Inject]
         HostNumberViewState HostNumberViewState { get; set; }

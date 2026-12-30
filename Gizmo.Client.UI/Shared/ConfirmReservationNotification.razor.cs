@@ -1,7 +1,9 @@
 ﻿using System.Threading.Tasks;
 using Gizmo.Client.UI.Components;
+using Gizmo.Client.UI.Localization.Resources;
 using Gizmo.Client.UI.Localization.Services;
 using Gizmo.Client.UI.View.Services;
+using Gizmo.Client.UI.View.States;
 using Gizmo.UI.Services;
 using Gizmo.Web.Components;
 using Microsoft.AspNetCore.Components;
@@ -17,6 +19,9 @@ namespace Gizmo.Client.UI
 
         [Inject]
         ConfirmReservationNotificationViewService ConfirmReservationNotificationViewService { get; set; }
+
+        [Inject]
+        HostReservationViewState HostReservationViewState { get; set; }
 
         [CascadingParameter]
         protected NotificationsHost Parent { get; set; }
@@ -34,6 +39,19 @@ namespace Gizmo.Client.UI
         public EventCallback<int> OnClose { get; set; }
 
         private bool IsPaymentStep => ConfirmReservationNotificationViewService.ViewState.Step == 1;
+
+        private string MessageText
+        {
+            get
+            {
+                var kept = ClientFeatures.SessionsKept(HostReservationViewState);
+
+                if (IsPaymentStep)
+                    return GrafitLocalization.GetString(kept ? GrafitResourceKeys.SHELL_RESV_NOTIF_MSG_PAY_KEPT : GrafitResourceKeys.SHELL_RESV_NOTIF_MSG_PAY);
+
+                return GrafitLocalization.GetString(kept ? GrafitResourceKeys.SHELL_RESV_NOTIF_MSG_CODE_KEPT : GrafitResourceKeys.SHELL_RESV_NOTIF_MSG_CODE);
+            }
+        }
 
         private Task OpenPaymentDialogAsync()
         {

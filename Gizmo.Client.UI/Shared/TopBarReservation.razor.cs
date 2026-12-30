@@ -7,6 +7,7 @@ using Gizmo.Web.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using System;
+using System.Linq;
 using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
@@ -29,6 +30,9 @@ namespace Gizmo.Client.UI.Shared
 
         private HostReservationViewState ViewState => ReservationService.ViewState;
 
+        [Inject]
+        UserBalanceViewState UserBalanceViewState { get; set; } = null!;
+
         #region PROPERTIES
 
         private bool HasReservation =>
@@ -36,6 +40,37 @@ namespace Gizmo.Client.UI.Shared
             && ViewState.Time.HasValue
             && ViewState.Time.Value > DateTime.Now
             && (ViewState.ReservationNotificationTimeReached || ViewState.ReservationBlockTimeReached);
+
+        private DateTime? Cutoff => ReservationCut.Cutoff(UserBalanceViewState)?.ToLocalTime();
+
+        private bool IsCut => Cutoff is DateTime cutoff && cutoff > DateTime.Now;
+
+        private bool IsShown => HasReservation || IsCut;
+
+        private DateTime? At => IsCut ? Cutoff : ViewState.Time;
+
+        private string IconClass => IsCut
+            ? "ph-fill ph-calendar-x giz-resv__icon"
+            : "ph-fill ph-calendar-check giz-resv__icon";
+
+        private string? TipText
+        {
+            get
+            {
+                if (IsCut)
+                {
+                    return string.Join(Environment.NewLine, new[]
+                    {
+                        ReservationCut.EndsText(GrafitLocalization, UserBalanceViewState),
+                        ReservationCut.ByBalanceText(GrafitLocalization, UserBalanceViewState),
+                    }.Where(line => !string.IsNullOrEmpty(line)));
+                }
+
+                return ClientFeatures.SessionsKept(ViewState)
+                    ? GrafitLocalization.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_HOST_RESERVATION_LOGIN_NOTIFICATION_TIME_REACHED_SESSION_KEPT_MESSAGE))
+                    : null;
+            }
+        }
 
         private bool IsIgnored => HasReservation && ViewState.Ignored;
 
@@ -49,12 +84,12 @@ namespace Gizmo.Client.UI.Shared
             _ => "giz-resv"
         };
 
-        private string LeadText => GrafitLocalization.GetString(IsClose
-            ? GrafitResourceKeys.SHELL_RESV_SHORT
-            : GrafitResourceKeys.SHELL_RESV_DEVICE_RESERVED);
+        private string LeadText => GrafitLocalization.GetString(IsCut
+            ? GrafitResourceKeys.SHELL_RESV_CUT_LEAD
+            : IsClose ? GrafitResourceKeys.SHELL_RESV_SHORT : GrafitResourceKeys.SHELL_RESV_DEVICE_RESERVED);
 
-        private string FromText => GrafitLocalization.GetString(GrafitResourceKeys.SHELL_RESV_FROM,
-            ViewState.Time?.ToString("t", CultureInfo.CurrentCulture) ?? string.Empty);
+        private string FromText => GrafitLocalization.GetString(IsCut ? GrafitResourceKeys.SHELL_HOME_UNTIL : GrafitResourceKeys.SHELL_RESV_FROM,
+            At?.ToString("t", CultureInfo.CurrentCulture) ?? string.Empty);
 
         private Task OpenReservation() =>
             IsIgnored ? ReservationService.ShowDialog() : Task.CompletedTask;
@@ -66,10 +101,10 @@ namespace Gizmo.Client.UI.Shared
         {
             get
             {
-                if (!HasReservation)
+                if (!IsShown || At is not DateTime at)
                     return null;
 
-                var left = ViewState.Time!.Value - DateTime.Now;
+                var left = at - DateTime.Now;
 
                 return left > TimeSpan.Zero
                     ? GrafitLocalization.GetString(GrafitResourceKeys.SHELL_RESV_IN, FormatSpan(left))
@@ -97,6 +132,7 @@ namespace Gizmo.Client.UI.Shared
         protected override void OnInitialized()
         {
             this.SubscribeChange(ViewState);
+            this.SubscribeChange(UserBalanceViewState);
 
             ShellActivity.Changed += OnActivityChanged;
 
@@ -107,7 +143,7 @@ namespace Gizmo.Client.UI.Shared
 
         private void ApplyCountdown()
         {
-            var wanted = ShellActivity.IsActive && HasReservation;
+            var wanted = ShellActivity.IsActive && IsShown;
 
             if (wanted == (_countdownTick is not null))
                 return;
@@ -144,6 +180,7 @@ namespace Gizmo.Client.UI.Shared
             _countdownTick?.Dispose();
             _countdownTick = null;
 
+            this.UnsubscribeChange(UserBalanceViewState);
             this.UnsubscribeChange(ViewState);
 
             base.Dispose();

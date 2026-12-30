@@ -1,8 +1,9 @@
 //=============== Home pass ================//
 
-// The right column of the home page when the club sells nothing through the shell: the player
-// card filled in at sign-up, now with the balance and the time on it, the queue of the
-// customer's own time packages, and the two things still worth a click.
+// The right column of the home page when the club sells nothing through the shell: what the top
+// bar does not say. The time the customer is on now, large, with what is left of it and until
+// when, then what comes after it one line each, on one line through time; what the customer has besides (points, credit, debt); the two things still
+// worth a click.
 .giz-home-till--pass { container-type: size; }
 
 .giz-home-pass {
@@ -10,250 +11,260 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 2rem;
+    gap: 1.6rem;
 
-    &__card {
-        flex: none;
+    &__line {
+        position: relative;
         display: flex;
         flex-direction: column;
-        justify-content: space-between;
-        gap: 1.2rem;
-        aspect-ratio: 1.6;
-        box-sizing: border-box;
-        padding: 2.2rem 2.4rem 2rem;
-        border-radius: 2rem;
-        background: linear-gradient(135deg, var(--giz-accent-deep) 0%, var(--giz-accent-deeper) 100%);
-        box-shadow:
-            inset 0 0 0 1px rgba(var(--giz-white-rgb), 0.14),
-            inset 0 1px 0 rgba(var(--giz-white-rgb), 0.28),
-            0 3rem 6rem -2rem rgba(var(--giz-black-rgb), 0.8);
-        color: var(--giz-white);
-    }
+        padding-left: 2.8rem;
 
-    &__top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1.2rem;
-    }
-
-    &__kick {
-        font-size: 1.1rem;
-        font-weight: 700;
-        letter-spacing: 0.18em;
-        text-transform: uppercase;
-        color: rgba(var(--giz-white-rgb), 0.72);
-    }
-
-    &__logo {
-        max-width: 40%;
-        max-height: 3rem;
-        object-fit: contain;
-    }
-
-    &__mark {
-        font-size: 2.6rem;
-        color: rgba(var(--giz-white-rgb), 0.8);
-    }
-
-    &__nick {
-        overflow: hidden;
-        white-space: nowrap;
-        text-overflow: ellipsis;
-        font-family: $font-family-numeric-theme-client;
-        font-size: 2.8rem;
-        font-weight: 700;
-        letter-spacing: -0.02em;
-        line-height: 1.15;
-    }
-
-    &__figs {
-        display: flex;
-        gap: 2.4rem;
-        min-width: 0;
-    }
-
-    &__fig {
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 0.2rem;
-
-        small {
-            font-size: 1.05rem;
-            font-weight: 700;
-            letter-spacing: 0.18em;
-            text-transform: uppercase;
-            color: rgba(var(--giz-white-rgb), 0.6);
-        }
-
-        b {
-            font-family: $font-family-numeric-theme-client;
-            font-size: 2.2rem;
-            font-weight: 700;
-            line-height: 1.1;
-            white-space: nowrap;
-
-            @include giz-figure(2.2rem, "\2022\2022\2022\2022\2022", flex-start);
-
-            i { font-size: 2rem; }
-
-            &::after { color: rgba(var(--giz-white-rgb), 0.6); }
-
-            .giz-root--figures-hidden & { @include giz-figure-hidden; }
-
-            .giz-root--figures-revealed & { @include giz-figure-revealed; }
+        &::before {
+            content: '';
+            position: absolute;
+            left: 0.75rem;
+            top: 1.4rem;
+            bottom: 2rem;
+            width: 2px;
+            border-radius: $giz-r-pill;
+            background: var(--giz-glass-8);
         }
     }
 
-    &__foot {
-        display: flex;
-        align-items: flex-end;
-        justify-content: space-between;
-        gap: 1.6rem;
-        font-size: 1.2rem;
-        color: rgba(var(--giz-white-rgb), 0.78);
-    }
+    &__now {
+        position: relative;
+        padding-bottom: 2.2rem;
 
-    &__code {
-        display: flex;
-        align-items: stretch;
-        height: 2.4rem;
-        max-width: 60%;
-        overflow: hidden;
-        color: rgba(var(--giz-white-rgb), 0.85);
-
-        i {
-            flex: none;
-            width: calc(var(--giz-bar-w) * 0.18rem);
-            margin-right: calc(var(--giz-bar-gap) * 0.18rem);
-            background: currentColor;
+        &::before {
+            content: '';
+            position: absolute;
+            left: -2.8rem;
+            top: 0.6rem;
+            width: 1.7rem;
+            height: 1.7rem;
+            border-radius: 50%;
+            background: var(--giz-accent);
+            box-shadow: 0 0 0 0.5rem rgba(var(--giz-accent-rgb), 0.18);
         }
     }
-
-    &__since {
-        margin-left: auto;
-        white-space: nowrap;
-    }
-
-    &__queue {
-        min-height: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 0.8rem;
-    }
-
-    &__until {
-        flex: none;
-        font-family: $font-family-numeric-theme-client;
-        font-size: 1.2rem;
-        letter-spacing: 0;
-        text-transform: none;
-        color: var(--giz-text-2);
-    }
-
-    &__row {
-        min-width: 0;
-        display: flex;
-        align-items: center;
-        gap: 0.8rem;
-        font-size: 1.3rem;
-        color: var(--giz-text-2);
-    }
-
-    &__row--now { color: var(--giz-text-1); }
-
-    &__dot {
-        flex: none;
-        width: 0.8rem;
-        height: 0.8rem;
-        border-radius: 50%;
-        background: rgba(var(--giz-accent-rgb), 0.35);
-    }
-
-    &__row--now &__dot { background: var(--giz-accent); }
 
     &__name {
-        flex: 1;
-        min-width: 0;
+        display: block;
         overflow: hidden;
-        white-space: nowrap;
         text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: var(--giz-text-2);
     }
 
     &__left {
-        flex: none;
-        font-family: $font-family-numeric-theme-client;
-        font-size: 1.35rem;
-        font-weight: 700;
-        white-space: nowrap;
-        color: var(--giz-text-1);
-    }
-
-    &__acts {
-        margin-top: auto;
         display: flex;
-        flex-direction: column;
-        gap: 0.6rem;
-    }
+        align-items: baseline;
+        gap: 1.2rem;
+        margin-top: 0.6rem;
 
-    &__act {
-        display: flex;
-        align-items: center;
-        gap: 1.3rem;
-        min-height: 5.2rem;
-        padding: 0.6rem 1.2rem 0.6rem 0.6rem;
-        border: 0;
-        border-radius: 1.6rem;
-        background: none;
-        box-shadow: inset 0 0 0 1px var(--giz-glass-6);
-        color: var(--giz-text-1);
-        font: inherit;
-        text-align: left;
-        cursor: pointer;
-        transition: background 0.15s, box-shadow 0.15s;
+        b {
+            font-family: $font-family-header-theme-client;
+            font-size: clamp(4rem, 13cqw, 6rem);
+            font-weight: 700;
+            line-height: 1;
+            letter-spacing: -0.03em;
+            color: var(--giz-text-1);
+            font-variant-numeric: tabular-nums;
+        }
 
-        &:hover {
-            background: var(--giz-glass-4);
-            box-shadow: inset 0 0 0 1px var(--giz-glass-9);
+        span {
+            font-size: 1.5rem;
+            color: var(--giz-text-3);
         }
     }
 
-    &__act-icon {
-        flex: none;
-        width: 4rem;
-        height: 4rem;
-        display: grid;
-        place-items: center;
-        border-radius: 1.2rem;
-        background: var(--giz-glass-5);
-        color: var(--giz-accent-pale);
-        font-size: 1.8rem;
+    &__now--low &__left b { color: var(--giz-danger); }
+
+    &__next {
+        position: relative;
+        display: flex;
+        align-items: baseline;
+        gap: 1rem;
+        padding: 1.1rem 0;
+        font-size: 1.6rem;
+        font-weight: 700;
+        color: var(--giz-text-2);
+
+        &::before {
+            content: '';
+            position: absolute;
+            left: -2.5rem;
+            top: 1.7rem;
+            width: 1.1rem;
+            height: 1.1rem;
+            border-radius: 50%;
+            background: var(--giz-tile);
+            box-shadow: inset 0 0 0 2px var(--giz-glass-10);
+        }
+
+        span {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        b {
+            font-family: $font-family-header-theme-client;
+            font-size: 1.7rem;
+            font-weight: 700;
+            color: var(--giz-text-1);
+            white-space: nowrap;
+        }
     }
 
-    &__act-text {
+    &__have {
+        margin-top: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 1.2rem;
+    }
+
+    &__chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.8rem;
+    }
+
+    &__chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        height: 3.6rem;
+        padding: 0 1.4rem;
+        border-radius: $giz-r-pill;
+        background: var(--giz-glass-3);
+        box-shadow: inset 0 0 0 1px var(--giz-glass-5);
+        font-size: 1.35rem;
+        font-weight: 700;
+        color: var(--giz-text-1);
+
+        i { font-size: 1.6rem; color: var(--giz-accent); }
+
+        &--points i { color: var(--giz-points); }
+
+        &--debt i { color: var(--giz-warning); }
+    }
+
+    &__chip-sign { color: var(--giz-text-1); }
+
+    // Credit for play and for goods differ (one has a limit, the other none): both, each by its sign.
+    &__credit-part {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+
+    &__chip &__credit-kind { color: var(--giz-text-off); }
+
+    &__acts {
+        flex: none;
+        display: flex;
+        gap: 1rem;
+    }
+
+    &__have + &__acts { margin-top: 0.4rem; }
+
+    &__line + &__acts { margin-top: auto; }
+
+    &__top-up,
+    &__call {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.9rem;
+        height: 5.2rem;
+        border: 0;
+        border-radius: $giz-r-pill;
+        font: inherit;
+        font-size: 1.5rem;
+        font-weight: 700;
+        cursor: pointer;
+
+        i { font-size: 1.9rem; }
+    }
+
+    &__top-up {
+        flex: 1;
+        padding: 0 2rem;
+        @include giz-action-primary;
+    }
+
+    &__call {
+        flex: none;
+        width: 5.2rem;
+        color: var(--giz-text-1);
+        background: var(--giz-glass-4);
+        box-shadow: inset 0 0 0 1px var(--giz-glass-6);
+        transition: background 0.15s;
+
+        &:hover { background: var(--giz-glass-8); }
+
+        &--wide {
+            flex: 1;
+            width: auto;
+            padding: 0 2rem;
+        }
+    }
+
+    // The HUD's eye hides the time, the points, the credit and the debt here too, the same way.
+    &__left b { @include giz-figure(3rem, "\2022\2022\2022", flex-start); }
+
+    &__left span,
+    &__next b,
+    &__chip-sum { @include giz-figure(1.35rem, "\2022\2022\2022", flex-start); }
+
+    .giz-root--figures-hidden &__left b,
+    .giz-root--figures-hidden &__left span,
+    .giz-root--figures-hidden &__next b,
+    .giz-root--figures-hidden &__chip-sum { @include giz-figure-hidden; }
+
+    .giz-root--figures-revealed &__left b,
+    .giz-root--figures-revealed &__left span,
+    .giz-root--figures-revealed &__next b,
+    .giz-root--figures-revealed &__chip-sum { @include giz-figure-revealed; }
+}
+
+// A short column gives up what comes next first, then what the customer has besides; the time now
+// and the two buttons stay, the buttons at the foot. Measured with two more products and two rows of
+// chips: 42 rem for all of it, 33 without the next products, 17 for the time and the buttons
+// (1366x768 and 1280x720 keep the chips; a 1024 px screen's one column is a strip 14 rem high).
+@container (max-height: 43rem) {
+    .giz-home-pass__next { display: none; }
+}
+
+@container (max-height: 34rem) {
+    .giz-home-pass__have { display: none; }
+    .giz-home-pass__acts { margin-top: auto; }
+}
+
+// A wide strip: the time and the buttons side by side.
+@container (max-height: 18rem) {
+    .giz-home-pass {
+        flex-direction: row;
+        align-items: center;
+        gap: 3.2rem;
+    }
+
+    .giz-home-pass__line {
         flex: 1;
         min-width: 0;
-        overflow: hidden;
-        white-space: nowrap;
-        text-overflow: ellipsis;
-        font-size: 1.45rem;
-        font-weight: 700;
     }
 
-    &__act-go {
-        color: var(--giz-text-3);
-        font-size: 1.3rem;
+    .giz-home-pass__line::before { display: none; }
+
+    .giz-home-pass__now { padding-bottom: 0; }
+
+    .giz-home-pass__acts {
+        flex: 0 1 36rem;
+        margin-top: 0;
     }
-}
-
-// Short columns (a laptop, the hero's height only) give up the queue first, then the card's
-// foot; the balance and the time stay on the card.
-@container (max-height: 50rem) {
-    .giz-home-pass__queue { display: none; }
-}
-
-@container (max-height: 36rem) {
-    .giz-home-pass__card { aspect-ratio: auto; }
-    .giz-home-pass__foot { display: none; }
 }

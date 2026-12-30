@@ -19,10 +19,13 @@ const SMOOTH = [-4, -3, -2, -1, 0, 1, 2, 3, 4].map((k) => Math.exp(-(k * k) / 8)
 const RATE = { far: 7, mid: 4, near: 0.25 };
 const AREA = 5, ATLAS = 4, FPS = 60;
 const HEAT_CELL = 8, MAXSEG = 24, MAXBALLS = 18, GRAVITY = 1600, SHATTER = 950;
+// A patch of frost wiped by the pointer stays clear for five minutes of wall-clock time (a game
+// played meanwhile counts), then mists over again with this time constant, in seconds.
+const FROST_HOLD = 300000, FROST_RETURN = 20;
 
 let REDUCED = false;
 let season = 240, garlandOn = true, speed = 1;
-let heat = null, heatW = 0, heatH = 0, heatBuf = null, heatOn = false, heatDirty = false;
+let heat = null, heatAt = null, heatW = 0, heatH = 0, heatBuf = null, heatOn = false, heatDirty = false;
 let ledges = [], eaves = [], masks = [], curtain = false;
 const byId = new Map(), freeRows = [];
 const flakes = [], bits = [], balls = [], chunks = [], deep = [];
@@ -95,8 +98,21 @@ const HEAD = `
   float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
   vec2 px2(float dpr, float vhpx) { return vec2(gl_FragCoord.x, vhpx - gl_FragCoord.y) / dpr; }
-  uniform vec4 u_mask[${MAXMASK}]; uniform int u_nmask;
-  bool masked(vec2 p) { for (int i = 0; i < ${MAXMASK}; i++) { if (i >= u_nmask) break; vec4 m = u_mask[i]; if (p.x >= m.x && p.y >= m.y && p.x <= m.z && p.y <= m.w) return true; } return false; }`;
+  uniform vec4 u_mask[${MAXMASK}], u_maskr[${MAXMASK}]; uniform float u_maska[${MAXMASK}]; uniform int u_nmask;
+  float masked(vec2 p) {
+    float k = 0.0;
+    for (int i = 0; i < ${MAXMASK}; i++) {
+      if (i >= u_nmask) break;
+      vec4 m = u_mask[i], R = u_maskr[i];
+      if (p.x < m.x - 1.0 || p.y < m.y - 1.0 || p.x > m.z + 1.0 || p.y > m.w + 1.0) continue;
+      vec2 b = (m.zw - m.xy) * 0.5, q = p - m.xy - b, s = q.x > 0.0 ? R.yz : R.xw;
+      float r = min(q.y > 0.0 ? s.y : s.x, min(b.x, b.y));
+      vec2 e = abs(q) - b + r;
+      float d = length(max(e, 0.0)) + min(max(e.x, e.y), 0.0) - r;
+      k = max(k, (1.0 - smoothstep(-0.5, 0.5, d - 0.5)) * u_maska[i]);
+    }
+    return k;
+  }`;
 const BOX_VS = `#version 300 es
   layout(location = 0) in vec2 a_q; uniform vec4 u_box; uniform vec2 u_view;
   void main() { vec2 p = mix(u_box.xy, u_box.zw, a_q); gl_Position = vec4(p.x / u_view.x * 2.0 - 1.0, 1.0 - p.y / u_view.y * 2.0, 0.0, 1.0); }`;
@@ -110,7 +126,6 @@ const SNOW_FS = `#version 300 es
   float hAt(float x) { float c = clamp((x - u_rect.x) / u_cell, 0.0, u_cells - 1.0); return texture(u_hm, vec2((c + 0.5) / ${TEXW}.0, u_row)).r * ${HMAX}.0; }
   void main() {
     vec2 p = px2(u_dpr, u_vhpx);
-    if (masked(p)) discard;
     vec2 b = u_rect.zw * 0.5, c = u_rect.xy + b;
     float r = min(u_rad, min(b.x, b.y)), px = 1.0 / u_dpr;
     float d = sdr(p - c, b, r);
@@ -137,7 +152,6 @@ const ICICLE_FS = `#version 300 es
   ${HEAD}
   void main() {
     vec2 p = px2(u_dpr, u_vhpx);
-    if (masked(p)) discard;
     float bottom = u_rect.y + u_rect.w, x0 = u_rect.x + u_rad * 0.85, x1 = u_rect.x + u_rect.z - u_rad * 0.85;
     if (p.x < x0 || p.x > x1) discard;
     float y = p.y - bottom, edge = smoothstep(0.0, 10.0, min(p.x - x0, x1 - p.x));
@@ -164,7 +178,6 @@ const WIRE_FS = `#version 300 es
   ${HEAD}
   void main() {
     vec2 p = px2(u_dpr, u_vhpx);
-    if (masked(p)) discard;
     float t = clamp((p.x - u_seg.x) / max(u_seg.z - u_seg.x, 1.0), 0.0, 1.0);
     float wy = mix(u_seg.y, u_seg.w, t) + u_sag * 4.0 * t * (1.0 - t);
     float a = (1.0 - smoothstep(0.3, 1.0, abs(p.y - wy))) * 0.8;
@@ -189,12 +202,13 @@ const BULB_FS = `#version 300 es
   void main() {
     vec4 s = texture(u_sprite, v_d / 92.0 + 0.5);
     if (s.r + s.g + s.b < 0.004) discard;
-    if (masked(px2(u_dpr, u_vhpx))) discard;
+    float mk = masked(px2(u_dpr, u_vhpx));
+    if (mk > 0.998) discard;
     float h = hash(vec2(v_i, 3.7));
     vec3 c = h < 0.3 ? vec3(1.0, 0.66, 0.24) : h < 0.55 ? vec3(1.0, 0.86, 0.6) : h < 0.78 ? vec3(1.0, 0.34, 0.24) : vec3(1.0, 0.78, 0.32);
     float tw = 0.6 + 0.4 * sin(u_time * (0.45 + h * 1.0) + h * 40.0) + 0.45 * pow(max(0.0, sin(u_time * 0.8 - v_i * 0.45)), 10.0);
     vec3 col = c * s.r * 0.8 * tw + mix(c, vec3(1.0), 0.6) * s.g * min(1.0, tw + 0.2) + vec3(0.1, 0.12, 0.1) * s.b * (1.0 - s.g);
-    o = vec4(col, clamp(max(s.g * 0.95, s.b * 0.9) + s.r * 0.08 * tw, 0.0, 1.0));
+    o = vec4(col, clamp(max(s.g * 0.95, s.b * 0.9) + s.r * 0.08 * tw, 0.0, 1.0)) * (1.0 - mk);
   }`;
 // the snowstorm we fly through after sign-in: a winter night full of blowing snow that hides the
 // interface entirely, lighter in the middle where we are heading; at the end it parts from the middle
@@ -231,7 +245,8 @@ const BALL_FS = `#version 300 es
   vec4 over(vec4 dst, vec3 c, float a) { return vec4(c * a + dst.rgb * (1.0 - a), a + dst.a * (1.0 - a)); }
   void main() {
     vec2 p = px2(u_dpr, u_vhpx);
-    if (masked(p)) discard;
+    float mk = masked(p);
+    if (mk > 0.998) discard;
     vec2 c = u_ball.xy, d = p - c;
     float r = u_ball.z, roll = u_ball.w;
     vec4 col = vec4(0.0);
@@ -254,7 +269,7 @@ const BALL_FS = `#version 300 es
       col = over(col, snow, inside);
     }
     if (col.a <= 0.002) discard;
-    o = col * u_alpha;
+    o = col * u_alpha * (1.0 - mk);
   }`;
 const FLAKE_VS = `#version 300 es
   layout(location = 0) in vec2 a_q; layout(location = 1) in vec4 a_a; layout(location = 2) in vec4 a_b;
@@ -270,7 +285,7 @@ const FLAKE_VS = `#version 300 es
 const FLAKE_FS = `#version 300 es
   precision highp float; in vec2 v_uv; in float v_alpha, v_blur; uniform sampler2D u_atlas; uniform float u_dpr, u_vhpx; out vec4 o;
   ${HEAD}
-  void main() { if (masked(px2(u_dpr, u_vhpx))) discard; float a = texture(u_atlas, v_uv, v_blur).a * v_alpha; if (a <= 0.004) discard; o = vec4(vec3(0.95, 0.975, 1.0) * a, a); }`;
+  void main() { float a = texture(u_atlas, v_uv, v_blur).a * v_alpha * (1.0 - masked(px2(u_dpr, u_vhpx))); if (a <= 0.004) discard; o = vec4(vec3(0.95, 0.975, 1.0) * a, a); }`;
 // the frost: an icy glow along the screen's edges, wide and soft in the corners, narrow along the sides
 // and gently swelling and thinning, white at the edge turning to ice blue inside. The pointer's warmth
 // melts it.
@@ -297,17 +312,19 @@ const FROST_FS = `#version 300 es
 
 
 // a cached layer is copied onto the frame through these rectangles only; the stencil keeps a pixel
-// that two rectangles share from being copied twice
+// that two rectangles share from being copied twice. Popups are cut out of it here, so a popup that
+// opens, moves or fades does not redraw the layer
 const BLIT_VS = `#version 300 es
   layout(location = 0) in vec2 a_q; layout(location = 1) in vec4 a_r; uniform vec2 u_view;
   void main() { vec2 p = mix(a_r.xy, a_r.zw, a_q); gl_Position = vec4(p.x / u_view.x * 2.0 - 1.0, 1.0 - p.y / u_view.y * 2.0, 0.0, 1.0); }`;
 const BLIT_FS = `#version 300 es
-  precision highp float; uniform sampler2D u_tex; out vec4 o;
-  void main() { vec4 c = texelFetch(u_tex, ivec2(gl_FragCoord.xy), 0); if (c.a <= 0.002) discard; o = c; }`;
+  precision highp float; uniform sampler2D u_tex; uniform float u_dpr, u_vhpx; out vec4 o;
+  ${HEAD}
+  void main() { vec4 c = texelFetch(u_tex, ivec2(gl_FragCoord.xy), 0) * (1.0 - masked(px2(u_dpr, u_vhpx))); if (c.a <= 0.002) discard; o = c; }`;
 
 // ---------------------------------------------------------------- GL
 let P = {}, T = {}, quad, inst, rectBuf, boxVao, flakeVao, blitVao, fbDeco, fbFrost;
-const data = new Float32Array(8 * 4096), maskData = new Float32Array(MAXMASK * 4), rects = new Float32Array(MAXRECT * 4);
+const data = new Float32Array(8 * 4096), maskData = new Float32Array(MAXMASK * 4), maskRad = new Float32Array(MAXMASK * 4), maskAlpha = new Float32Array(MAXMASK), rects = new Float32Array(MAXRECT * 4);
 
 function prog(vs, fs) {
   const p = gl.createProgram();
@@ -393,7 +410,7 @@ function resize(w, h, d) {
   const hw = Math.ceil(vw / HEAT_CELL), hh = Math.ceil(vh / HEAT_CELL);
   if (heat && hw === heatW && hh === heatH) return;
   heatW = hw; heatH = hh;
-  heat = new Float32Array(heatW * heatH); heatBuf = new Uint8Array(heatW * heatH);
+  heat = new Float32Array(heatW * heatH); heatAt = new Float64Array(heatW * heatH); heatBuf = new Uint8Array(heatW * heatH);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T.heat);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, heatW, heatH, 0, gl.RED, gl.UNSIGNED_BYTE, heatBuf); params();
 }
@@ -404,13 +421,13 @@ function warmAlong(x0, y0, x1, y1) {
   const reach = frostSizes()[0] + 40;
   const near = (x, y) => { const a = Math.min(x, vw - x), b = Math.min(y, vh - y); return Math.min(a, b) < 70 || (a < reach && b < reach); };
   if (!near(x0, y0) && !near(x1, y1)) return;
-  const R = 4, len = Math.hypot(x1 - x0, y1 - y0), steps = Math.max(1, Math.ceil(len / 6));
+  const R = 4, len = Math.hypot(x1 - x0, y1 - y0), steps = Math.max(1, Math.ceil(len / 6)), at = now();
   for (let s = 0; s <= steps; s++) {
     const cx = (x0 + (x1 - x0) * s / steps) / HEAT_CELL, cy = (y0 + (y1 - y0) * s / steps) / HEAT_CELL;
     for (let y = Math.max(0, Math.floor(cy - R)); y <= Math.min(heatH - 1, Math.ceil(cy + R)); y++) {
       for (let x = Math.max(0, Math.floor(cx - R)); x <= Math.min(heatW - 1, Math.ceil(cx + R)); x++) {
         const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy) / R;
-        if (d < 1) { const i = y * heatW + x; heat[i] = Math.min(1, heat[i] + 0.22 * (1 - d * d)); }
+        if (d < 1) { const i = y * heatW + x; heat[i] = Math.min(1, heat[i] + 0.22 * (1 - d * d)); heatAt[i] = at; }
       }
     }
   }
@@ -419,10 +436,18 @@ function warmAlong(x0, y0, x1, y1) {
 
 function cool(dt) {
   if (!heatOn) return;
-  const k = Math.exp(-dt / 5);
-  let any = false;
-  for (let i = 0; i < heat.length; i++) { const v = heat[i]; if (v > 0.003) { heat[i] = v * k; any = true; } else if (v) heat[i] = 0; }
-  heatOn = any; heatDirty = true;
+  const k = Math.exp(-dt / FROST_RETURN), at = now();
+  let any = false, changed = false;
+  for (let i = 0; i < heat.length; i++) {
+    const v = heat[i];
+    if (!v) continue;
+    any = true;
+    if (at - heatAt[i] < FROST_HOLD) continue;
+    heat[i] = v > 0.003 ? v * k : 0;
+    changed = true;
+  }
+  heatOn = any;
+  if (changed) heatDirty = true;
 }
 
 // ---------------------------------------------------------------- the page's layout
@@ -449,10 +474,6 @@ function layout(m) {
   const ek = JSON.stringify(m.eaves);
   if (ek !== layout.eaves) { layout.eaves = ek; decoDirty = true; }
   eaves = m.eaves.map((e) => ({ seed: e.seed, rad: e.rad, rect: { left: e.x, top: e.y, right: e.x + e.w, bottom: e.y + e.h, width: e.w, height: e.h } }));
-  const mk = JSON.stringify(m.masks);
-  if (mk !== layout.masks) { layout.masks = mk; decoDirty = true; maskVersion++; }
-  masks = m.masks;
-  curtain = !!m.curtain;
   // a flake inside a block or a pill is behind it: a coarse grid answers "inside?" at once
   if (solidGrid) {
     solidGrid.fill(0);
@@ -465,6 +486,13 @@ function layout(m) {
     for (const E of eaves) mark(E.rect);
   }
   if (REDUCED) requestRender();
+}
+// popups, dialogs, tooltips and the reservation tag: [left, top, right, bottom, the radii of their
+// corners from the top left clockwise, how opaque they are]
+function setMasks(list) {
+  const key = JSON.stringify(list);
+  if (key !== setMasks.key) { setMasks.key = key; maskVersion++; }
+  masks = list;
 }
 const inSolid = (x, y) => { const gx = (x / GRID) | 0, gy = (y / GRID) | 0; return gx >= 0 && gy >= 0 && gx < gridW && gy < gridH && solidGrid[gy * gridW + gx] === 1; };
 const inMask = (x, y) => { for (const m of masks) if (x >= m[0] && y >= m[1] && x <= m[2] && y <= m[3]) return true; return false; };
@@ -827,20 +855,26 @@ function use(p, vao, open) {
     if (p.u.u_vhpx) gl.uniform1f(p.u.u_vhpx, canvas.height);
   }
   if (p.u.u_time) gl.uniform1f(p.u.u_time, time);
-  if (p.u.u_mask) {
-    const want = open ? -1 : maskVersion;
-    if (p.mask !== want) {
-      p.mask = want;
-      if (open) gl.uniform1i(p.u.u_nmask, 0);
-      else {
-        maskData.fill(0);
-        for (let i = 0; i < masks.length && i < MAXMASK; i++) maskData.set(masks[i], i * 4);
-        gl.uniform4fv(p.u.u_mask, maskData);
-        gl.uniform1i(p.u.u_nmask, Math.min(masks.length, MAXMASK));
-      }
-    }
-  }
+  maskUniforms(p, open);
   gl.bindVertexArray(vao || boxVao);
+}
+function maskUniforms(p, open) {
+  if (!p.u.u_mask) return;
+  const want = open ? -1 : maskVersion;
+  if (p.mask === want) return;
+  p.mask = want;
+  if (open) { gl.uniform1i(p.u.u_nmask, 0); return; }
+  const n = Math.min(masks.length, MAXMASK);
+  maskData.fill(0); maskRad.fill(0); maskAlpha.fill(0);
+  for (let i = 0; i < n; i++) {
+    const m = masks[i];
+    for (let j = 0; j < 4; j++) { maskData[i * 4 + j] = m[j]; maskRad[i * 4 + j] = m[4 + j]; }
+    maskAlpha[i] = m[8];
+  }
+  gl.uniform4fv(p.u.u_mask, maskData);
+  gl.uniform4fv(p.u.u_maskr, maskRad);
+  gl.uniform1fv(p.u.u_maska, maskAlpha);
+  gl.uniform1i(p.u.u_nmask, n);
 }
 
 let flakeCount = 0;
@@ -971,7 +1005,7 @@ function renderFrost() {
 
 // copy a cached layer onto the frame through rectangles; where they may overlap the stencil keeps a
 // pixel from being copied twice
-function blit(layer, list, overlap) {
+function blit(layer, list, overlap, open) {
   const n = Math.min(MAXRECT, list.length);
   if (!n) return;
   for (let i = 0; i < n; i++) rects.set(list[i], i * 4);
@@ -982,7 +1016,8 @@ function blit(layer, list, overlap) {
     gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR);
   }
   gl.useProgram(P.blit.p);
-  if (P.blit.view !== viewVersion) { P.blit.view = viewVersion; gl.uniform2f(P.blit.u.u_view, vw, vh); }
+  if (P.blit.view !== viewVersion) { P.blit.view = viewVersion; gl.uniform2f(P.blit.u.u_view, vw, vh); gl.uniform1f(P.blit.u.u_dpr, res); gl.uniform1f(P.blit.u.u_vhpx, canvas.height); }
+  maskUniforms(P.blit, open);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, layer.tex);
   gl.uniform1i(P.blit.u.u_tex, 0);
   gl.bindVertexArray(blitVao);
@@ -1134,7 +1169,7 @@ function drawFrame() {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   if (deep.length) { deep.sort((a, b) => b.z - a.z); for (const f of deep) if (f.sx !== undefined) putDeep(f); flushFlakes(true); }
-  blit(fbFrost, frostRects(), vw < frostSizes()[0] * 2);
+  blit(fbFrost, frostRects(), vw < frostSizes()[0] * 2, curtain);
   for (const g of glints) if (g.a > 0.02) putFlake(g);
   flushFlakes();
   gl.bindVertexArray(null);
@@ -1219,6 +1254,11 @@ self.onmessage = (e) => {
       return;
     case "size": resize(m.vw, m.vh, m.dpr); if (REDUCED) requestRender(); return;
     case "layout": layout(m); if (resting) { resting = false; if (running && !paused && !raf) raf = raf_(frame); } return;
+    case "masks":
+      setMasks(m.masks); curtain = !!m.curtain;
+      if (REDUCED) requestRender();
+      else if (resting) { resting = false; if (running && !paused && !raf) raf = raf_(frame); }
+      return;
     case "start":
       running = true; lastInput = now();
       if (!REDUCED && !flakes.length) for (let i = 0; i < 200; i++) spawn(["far", "far", "mid", i % 24 ? "far" : "near"][i % 4], rnd() * vh);
