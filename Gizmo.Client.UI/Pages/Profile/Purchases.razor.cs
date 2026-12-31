@@ -67,8 +67,10 @@ namespace Gizmo.Client.UI.Pages
 
         private sealed record DayGroup(DateTime Date, string Label, IReadOnlyList<UserOrderViewState> Orders);
 
+        private static DateTime Placed(UserOrderViewState order) => order.OrderDate.ToLocalTime();
+
         private IReadOnlyList<DayGroup> Days => Filtered
-            .GroupBy(a => a.OrderDate.Date)
+            .GroupBy(a => Placed(a).Date)
             .OrderByDescending(a => a.Key)
             .Select(a => new DayGroup(a.Key, DayLabel(a.Key), a.OrderByDescending(o => o.OrderDate).ToList()))
             .ToList();
@@ -88,7 +90,7 @@ namespace Gizmo.Client.UI.Pages
 
         private string Facts(UserOrderViewState order)
         {
-            var parts = new List<string> { order.OrderDate.ToString("HH:mm", CultureInfo.CurrentCulture) };
+            var parts = new List<string> { Placed(order).ToString("HH:mm", CultureInfo.CurrentCulture) };
 
             if (!string.IsNullOrWhiteSpace(order.Invoice?.PaymentMethodNames))
                 parts.Add(order.Invoice.PaymentMethodNames);
@@ -119,11 +121,11 @@ namespace Gizmo.Client.UI.Pages
                 var today = DateTime.Today;
                 var start = new DateTime(today.Year, today.Month, 1);
 
-                if (ViewState.NextCursor != null && orders.Min(a => a.OrderDate) >= start)
+                if (ViewState.NextCursor != null && orders.Min(Placed) >= start)
                     return null;
 
                 var month = orders
-                    .Where(a => a.OrderDate >= start && !IsVoided(a) && a.OrderStatus != OrderStatus.Canceled)
+                    .Where(a => Placed(a) >= start && !IsVoided(a) && a.OrderStatus != OrderStatus.Canceled)
                     .ToList();
 
                 if (month.Count == 0)

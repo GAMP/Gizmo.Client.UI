@@ -2,12 +2,15 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Globalization;
+using System.Threading;
 using System.Threading.Tasks;
 using Gizmo.Client.UI.Localization.Resources;
 using Gizmo.Client.UI.Localization.Services;
+using Gizmo.Client.UI.Services;
 using Gizmo.Client.UI.View.Services;
 using Gizmo.Client.UI.View.States;
 using Gizmo.UI.Services;
+using Gizmo.Web.Api.Models;
 using Gizmo.Web.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -56,12 +59,38 @@ namespace Gizmo.Client.UI.Shared
         [Inject]
         ActiveApplicationsViewState ActiveApplicationsViewState { get; set; }
 
+        [Inject]
+        HomePageViewState HomePageViewState { get; set; }
+
+        [Inject]
+        UserProductViewStateLookupService ProductLookupService { get; set; }
+
+        [Inject]
+        ClientServerCartViewService CartService { get; set; }
+
+        [Inject]
+        UserCartViewService CheckoutService { get; set; }
+
         private const int RUNNING_APPS_SHOWN = 3;
+
+        private const int PACKS_CEILING = 24;
+
+        private enum GraceStep { Time, Extend, Deposit }
+
+        private sealed record GracePack(UserProductViewState Product, bool IsBest);
+
+        private readonly CancellationTokenSource _lifetime = new();
+
+        private GraceStep _step;
+
+        private IReadOnlyList<GracePack> _packs = Array.Empty<GracePack>();
+
+        private bool _wasInGrace;
+
+        private int? _buyingProductId;
 
         private ElementReference _pinElement;
         private bool _focusPin;
-
-        private bool _showDeposit;
 
         private string _pin = string.Empty;
         private string _pinError;
@@ -175,7 +204,88 @@ namespace Gizmo.Client.UI.Shared
         private void OnPaymentSucceededHandler()
         {
             UserOnlineDepositViewStateService.Clear();
-            _showDeposit = false;
+            _step = GraceStep.Time;
+        }
+
+        private void BackFromDeposit() => _step = HasPacks ? GraceStep.Extend : GraceStep.Time;
+
+        private bool HasPacks => _packs.Count > 0;
+
+        private bool IsBuying => _buyingProductId.HasValue;
+
+        private string GraceClass => IsBuying ? "giz-grace giz-grace--behind" : "giz-grace";
+
+        private const int ONE_COLUMN_PACKS = 6;
+
+        private string ExtendStyle => _packs.Count > ONE_COLUMN_PACKS ? "--giz-grace-cols: 2" : "--giz-grace-cols: 1";
+
+        private string PackClass(GracePack pack) => pack.IsBest
+            ? "giz-grace__pack giz-grace__pack--best"
+            : "giz-grace__pack";
+
+        private async Task LoadPacksAsync()
+        {
+            try
+            {
+                var catalogue = await ProductLookupService.GetFilteredStatesAsync(null);
+                var now = DateTime.Now;
+                var products = TimePacks.Purchasable(HomePageViewState, catalogue,
+                        product => product.ProductType == ProductType.ProductTime && TimePacks.IsUsableNow(product, now))
+                    .Take(PACKS_CEILING)
+                    .ToList();
+                var best = TimePacks.BestValue(products);
+
+                _packs = products.Select(product => new GracePack(product, product.Id == best)).ToList();
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception exception)
+            {
+                Logger.LogError(exception, "Could not load the time packages for the time-up screen.");
+                _packs = Array.Empty<GracePack>();
+            }
+
+            DispatchRender();
+        }
+
+        private Task ApplyGraceAsync()
+        {
+            var inGrace = ViewState.IsInGracePeriod;
+
+            if (inGrace == _wasInGrace)
+                return Task.CompletedTask;
+
+            _wasInGrace = inGrace;
+            _step = GraceStep.Time;
+
+            return inGrace ? LoadPacksAsync() : Task.CompletedTask;
+        }
+
+        private void OnGraceChanged(object sender, EventArgs e) => DispatchWorkflow(ApplyGraceAsync);
+
+        private void Buy(int productId)
+        {
+            if (IsBuying || PackagePurchaseFlow.IsCartBusy(CartService))
+                return;
+
+            _buyingProductId = productId;
+            StateHasChanged();
+
+            DispatchWorkflow(async () =>
+            {
+                try
+                {
+                    await PackagePurchaseFlow.RunAsync(productId, CartService, CheckoutService, _lifetime.Token);
+                }
+                finally
+                {
+                    _buyingProductId = null;
+
+                    if (!IsDisposed)
+                        StateHasChanged();
+                }
+            });
         }
 
         private void OnPinInput(ChangeEventArgs args)
@@ -275,12 +385,18 @@ namespace Gizmo.Client.UI.Shared
             this.SubscribeChange(ConfirmReservationDialogViewService.ViewState);
             this.SubscribeChange(UserBalanceViewState);
             this.SubscribeChange(ActiveApplicationsViewState);
+            ViewState.OnChange += OnGraceChanged;
+
+            DispatchWorkflow(ApplyGraceAsync);
 
             base.OnInitialized();
         }
 
         public override void Dispose()
         {
+            ViewState.OnChange -= OnGraceChanged;
+            _lifetime.Cancel();
+
             this.UnsubscribeChange(ViewState);
             this.UnsubscribeChange(HostReservationViewState);
             this.UnsubscribeChange(ConfirmReservationDialogViewService.ViewState);

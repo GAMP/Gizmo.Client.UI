@@ -1,6 +1,7 @@
 using System;
 using System.Reflection;
 
+using Gizmo.Client.UI.View.Services;
 using Gizmo.Client.UI.View.States;
 
 namespace Gizmo.Client.UI
@@ -8,6 +9,9 @@ namespace Gizmo.Client.UI
     public static class ClientFeatures
     {
         public static bool Ladder { get; } = Has("Gizmo.Client.UI.View.States.UserLadderSummaryViewState");
+
+        public static int SearchMinimum { get; } =
+            typeof(GlobalSearchViewService).GetField("GLOBAL_SEARCH_MINIMUM_CHARACTERS", BindingFlags.NonPublic | BindingFlags.Static)?.GetRawConstantValue() as int? ?? 3;
 
         public static bool PaymentEvents { get; } =
             typeof(UserOnlineDepositViewState).GetProperty(nameof(UserOnlineDepositViewState.IsPaid)) is not null;

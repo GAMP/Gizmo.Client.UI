@@ -109,7 +109,7 @@ namespace Gizmo.Client.UI.Pages
         private void BuildLists()
         {
             var products = TimeProducts.ToList();
-            var best = BestValue(products);
+            var best = TimePacks.BestValue(products);
 
             _packs = products.Select(a => ToRow(a, a.Id == best)).ToList();
             _shop = Purchasable(a => a.ProductType != ProductType.ProductTime).ToList();
@@ -146,37 +146,11 @@ namespace Gizmo.Client.UI.Pages
 
         private void OnCartChanged(object sender, EventArgs e) => BuildCart();
 
-        private static int? BestValue(IReadOnlyList<UserProductViewState> products)
-        {
-            var hourly = products
-                .Where(a => !IsPointsOnly(a) && a.UnitPrice > 0 && (a.TimeProduct?.Minutes ?? 0) >= 60)
-                .Select(a => (a.Id, PerHour: a.UnitPrice / (a.TimeProduct.Minutes / 60m)))
-                .OrderBy(a => a.PerHour)
-                .ToList();
-
-            return hourly.Count > 1 && hourly[0].PerHour < hourly[1].PerHour ? hourly[0].Id : null;
-        }
-
         private void OnProductsChanged(object sender, EventArgs e) => BuildLists();
 
         private PackRow ToRow(UserProductViewState product, bool isBest)
         {
-            var minutes = product.TimeProduct?.Minutes ?? 0;
-
-            string length = null;
-            var unit = string.Empty;
-
-            if (minutes > 0 && minutes < 60)
-            {
-                length = minutes.ToString(CultureInfo.CurrentCulture);
-                unit = GrafitLocalization.GetString(GrafitResourceKeys.SHELL_PACK_UNIT_MIN);
-            }
-            else if (minutes >= 60)
-            {
-                var hours = minutes / 60m;
-                length = hours.ToString(hours == decimal.Truncate(hours) ? "0" : "0.#", CultureInfo.CurrentCulture);
-                unit = GrafitLocalization.GetString(GrafitResourceKeys.SHELL_PACK_UNIT_H);
-            }
+            var (length, unit) = TimePacks.Length(product, GrafitLocalization);
 
             return new PackRow(product, length, unit, isBest);
         }
@@ -424,24 +398,8 @@ namespace Gizmo.Client.UI.Pages
             return Array.Empty<AppExeViewState>();
         }
 
-        private IEnumerable<UserProductViewState> Purchasable(Func<UserProductViewState, bool> predicate)
-        {
-            if (!ViewState.IsShopEnabled)
-                return Enumerable.Empty<UserProductViewState>();
-
-            var popularOrder = ViewState.PopularProducts
-                .Select((product, index) => (product.Id, index))
-                .ToDictionary(a => a.Id, a => a.index);
-
-            var source = _catalogue.Any() ? _catalogue : ViewState.PopularProducts;
-
-            return source
-                .Where(a => !a.IsDeleted && !a.DisallowPurchase)
-                .Where(predicate)
-                .OrderBy(a => popularOrder.TryGetValue(a.Id, out var rank) ? rank : int.MaxValue)
-                .ThenBy(a => a.DisplayOrder)
-                .ThenBy(a => a.Name);
-        }
+        private IEnumerable<UserProductViewState> Purchasable(Func<UserProductViewState, bool> predicate) =>
+            TimePacks.Purchasable(ViewState, _catalogue, predicate);
 
         #endregion
 
@@ -563,16 +521,8 @@ namespace Gizmo.Client.UI.Pages
             NavigationService.NavigateTo(ClientRoutes.ApplicationDetailsRoute + $"?ApplicationId={applicationId}");
         }
 
-        private static bool IsPointsOnly(UserProductViewState product) =>
-            product.UnitPrice == 0 && (product.UnitPointsPrice ?? 0) > 0;
-
         private static string Money(decimal amount) => amount.ToString("C", CultureInfo.CurrentCulture);
 
-        private static string ShortMoney(decimal amount) =>
-            amount.ToString(amount == decimal.Truncate(amount) ? "C0" : "C", CultureInfo.CurrentCulture);
-
-        private static string PointsPrice(UserProductViewState product) =>
-            product.UnitPointsPrice.GetValueOrDefault().ToString("N0", CultureInfo.CurrentCulture);
 
         private void AddToCart(int productId)
         {

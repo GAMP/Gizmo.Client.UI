@@ -60,11 +60,21 @@ namespace Gizmo.Client.UI.Shared
 
         protected bool IsNothingFound => ViewState.EmptyResultTitle == LocalizationService.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_GLOBAL_SEARCH_NO_RESULTS_TITLE));
 
-        protected string EmptyIcon => IsNothingFound ? "ph-magnifying-glass" : "ph-keyboard";
+        protected int CharactersLeft => (ViewState.SearchPattern?.Length ?? 0) is var typed && typed > 0 && typed < ClientFeatures.SearchMinimum
+            ? ClientFeatures.SearchMinimum - typed
+            : 0;
 
-        protected string EmptyTitle => GrafitLocalization.GetString(IsNothingFound ? GrafitResourceKeys.SHELL_SEARCH_NONE_TITLE : GrafitResourceKeys.SHELL_SEARCH_START_TITLE);
+        protected string EmptyIcon => IsNothingFound ? "ph-magnifying-glass" : "ph-cursor-text";
 
-        protected string EmptyText => GrafitLocalization.GetString(IsNothingFound ? GrafitResourceKeys.SHELL_SEARCH_NONE_TEXT : GrafitResourceKeys.SHELL_SEARCH_START_TEXT);
+        protected string EmptyTitle => IsNothingFound
+            ? GrafitLocalization.GetString(GrafitResourceKeys.SHELL_SEARCH_NONE_TITLE)
+            : CharactersLeft > 0
+                ? GrafitLocalization.GetPluralString(GrafitResourceKeys.SHELL_SEARCH_MORE, CharactersLeft)
+                : GrafitLocalization.GetString(GrafitResourceKeys.SHELL_SEARCH_START_TITLE);
+
+        protected string EmptyText => IsNothingFound
+            ? GrafitLocalization.GetString(GrafitResourceKeys.SHELL_SEARCH_NONE_TEXT)
+            : GrafitLocalization.GetString(GrafitResourceKeys.SHELL_SEARCH_START_TEXT, ClientFeatures.SearchMinimum);
 
         #endregion
 
