@@ -214,6 +214,7 @@
         public const string SHELL_SEARCH_BEST = nameof(SHELL_SEARCH_BEST);
         public const string SHELL_SEARCH_START_TITLE = nameof(SHELL_SEARCH_START_TITLE);
         public const string SHELL_SEARCH_START_TEXT = nameof(SHELL_SEARCH_START_TEXT);
+        public const string SHELL_SEARCH_MORE = nameof(SHELL_SEARCH_MORE);
         public const string SHELL_SEARCH_NONE_TITLE = nameof(SHELL_SEARCH_NONE_TITLE);
         public const string SHELL_SEARCH_NONE_TEXT = nameof(SHELL_SEARCH_NONE_TEXT);
         public const string SHELL_RECOVERY_CODE_TITLE = nameof(SHELL_RECOVERY_CODE_TITLE);
