@@ -153,9 +153,9 @@
     }
     else
     {
-        <div class="giz-grace">
+        <div class="@GraceClass">
             <div class="giz-grace__veil"></div>
-            @if (!_showDeposit)
+            @if (_step == GraceStep.Time)
             {
                 <div class="giz-grace__stage">
                     <div class="giz-grace__ring" style="@RingStyle">
@@ -171,14 +171,73 @@
                     </div>
                     <div class="giz-grace__title">@GrafitLocalization.GetString(GrafitResourceKeys.SHELL_GRACE_TIME_UP)</div>
                     <div class="giz-grace__actions">
-                        @if (UserOnlineDepositViewState.IsEnabled)
+                        @if (HasPacks)
                         {
-                            <button type="button" class="giz-grace__go" @onclick="@(() => _showDeposit = true)">
+                            <button type="button" class="giz-grace__go" @onclick="@(() => _step = GraceStep.Extend)">
+                                <i class="ph-bold ph-hourglass-medium"></i>
+                                <span>@GrafitLocalization.GetString(GrafitResourceKeys.SHELL_GRACE_EXTEND)</span>
+                            </button>
+                        }
+                        else if (UserOnlineDepositViewState.IsEnabled)
+                        {
+                            <button type="button" class="giz-grace__go" @onclick="@(() => _step = GraceStep.Deposit)">
                                 <i class="ph-bold ph-wallet"></i>
                                 <span>@GrafitLocalization.GetString(GrafitResourceKeys.SHELL_GRACE_TOP_UP_ACCOUNT)</span>
                             </button>
                         }
                         <button type="button" class="giz-grace__out" @onclick="@(() => UserService.LogoutAsync())">
+                            <i class="ph-bold ph-sign-out"></i>
+                            <span>@GrafitLocalization.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_GRACE_PERIOD_LOGOUT))</span>
+                        </button>
+                    </div>
+                </div>
+            }
+            else if (_step == GraceStep.Extend)
+            {
+                <div class="giz-grace__extend" style="@ExtendStyle">
+                    <div class="giz-grace__extend-head">
+                        <div class="giz-grace__extend-title">@GrafitLocalization.GetString(GrafitResourceKeys.SHELL_GRACE_EXTEND)</div>
+                        <div class="giz-grace__extend-count"><i class="ph-fill ph-hourglass-low"></i>@CountdownText</div>
+                    </div>
+                    <div class="giz-grace__packs">
+                        @foreach (var pack in _packs)
+                        {
+                            <button type="button" class="@PackClass(pack)" @key="pack.Product.Id" disabled="@IsBuying" @onclick="@(() => Buy(pack.Product.Id))">
+                                <span class="giz-grace__pack-name">@pack.Product.Name</span>
+                                @if (pack.IsBest)
+                                {
+                                    <span class="giz-grace__best"><i class="ph-fill ph-lightning"></i>@GrafitLocalization.GetString(GrafitResourceKeys.SHELL_HOME_BEST_VALUE)</span>
+                                }
+                                <span class="giz-grace__pack-price">
+                                    @if (_buyingProductId == pack.Product.Id)
+                                    {
+                                        <i class="ph-bold ph-circle-notch giz-grace__spin"></i>
+                                    }
+                                    else if (TimePacks.IsPointsOnly(pack.Product))
+                                    {
+                                        @TimePacks.PointsPrice(pack.Product)<i class="ph-fill ph-coins"></i>
+                                    }
+                                    else
+                                    {
+                                        @TimePacks.ShortMoney(pack.Product.UnitPrice)
+                                    }
+                                </span>
+                            </button>
+                        }
+                    </div>
+                    <div class="giz-grace__extend-foot">
+                        <button type="button" class="giz-grace__back" @onclick="@(() => _step = GraceStep.Time)">
+                            <i class="ph-bold ph-arrow-left"></i>
+                            <span>@GrafitLocalization.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_GEN_BACK))</span>
+                        </button>
+                        @if (UserOnlineDepositViewState.IsEnabled)
+                        {
+                            <button type="button" class="giz-grace__own" disabled="@IsBuying" @onclick="@(() => _step = GraceStep.Deposit)">
+                                <i class="ph-bold ph-wallet"></i>
+                                <span>@GrafitLocalization.GetString(GrafitResourceKeys.SHELL_GRACE_OWN_SUM)</span>
+                            </button>
+                        }
+                        <button type="button" class="giz-grace__out giz-grace__out--quiet" @onclick="@(() => UserService.LogoutAsync())">
                             <i class="ph-bold ph-sign-out"></i>
                             <span>@GrafitLocalization.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_GRACE_PERIOD_LOGOUT))</span>
                         </button>
@@ -194,7 +253,7 @@
                             <div class="giz-grace-period__time giz-grace-period__time--small">@CountdownText</div>
                         </div>
                         <UserOnlineDeposits FocusAmount="true" OnClickPayFromPC="@OnClickPayFromPCHandler" OnClickClear="@OnClickClearHandler" OnPaymentSucceeded="@OnPaymentSucceededHandler" />
-                        <div class="giz-grace-period__back" @onclick="@(() => _showDeposit = false)">@GrafitLocalization.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_GEN_BACK))</div>
+                        <div class="giz-grace-period__back" @onclick="@BackFromDeposit">@GrafitLocalization.GetString(nameof(Gizmo.Client.UI.Resources.Properties.Resources.GIZ_GEN_BACK))</div>
                     </div>
                 </div>
             }

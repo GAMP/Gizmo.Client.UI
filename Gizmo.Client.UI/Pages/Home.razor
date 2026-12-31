@@ -87,9 +87,9 @@
                     <div class="giz-home-hero__kick">@HeroProductCaption</div>
                     <div class="giz-home-hero__title">@featured.Name</div>
                     <div class="giz-home-hero__price">
-                        @if (IsPointsOnly(featured))
+                        @if (TimePacks.IsPointsOnly(featured))
                         {
-                            <span class="giz-home-hero__pts">@PointsPrice(featured)<i class="ph-fill ph-coins"></i></span>
+                            <span class="giz-home-hero__pts">@TimePacks.PointsPrice(featured)<i class="ph-fill ph-coins"></i></span>
                         }
                         else
                         {
@@ -227,13 +227,13 @@
                                 {
                                     @GrafitLocalization.GetString(GrafitResourceKeys.SHELL_GEN_WORKING)
                                 }
-                                else if (IsPointsOnly(pack.Product))
+                                else if (TimePacks.IsPointsOnly(pack.Product))
                                 {
-                                    <span class="giz-home-pack__pts">@PointsPrice(pack.Product)<i class="ph-fill ph-coins"></i></span>
+                                    <span class="giz-home-pack__pts">@TimePacks.PointsPrice(pack.Product)<i class="ph-fill ph-coins"></i></span>
                                 }
                                 else
                                 {
-                                    @ShortMoney(pack.Product.UnitPrice)
+                                    @TimePacks.ShortMoney(pack.Product.UnitPrice)
                                 }
                             </button>
                         </div>
@@ -275,18 +275,18 @@
                                 <b class="giz-home-good__name" title="@product.Name" @onclick="@(() => OpenProduct(product.Id))">@product.Name</b>
                                 <span class="giz-home-good__foot">
                                     <span class="giz-home-good__price">
-                                        @if (IsPointsOnly(product))
+                                        @if (TimePacks.IsPointsOnly(product))
                                         {
-                                            <span class="giz-home-good__pts">@PointsPrice(product)<i class="ph-fill ph-coins"></i></span>
+                                            <span class="giz-home-good__pts">@TimePacks.PointsPrice(product)<i class="ph-fill ph-coins"></i></span>
                                         }
                                         else if (OwnPrice(product) is decimal own)
                                         {
-                                            <s class="giz-home-good__was">@ShortMoney(product.UnitPrice)</s>
-                                            @ShortMoney(own)
+                                            <s class="giz-home-good__was">@TimePacks.ShortMoney(product.UnitPrice)</s>
+                                            @TimePacks.ShortMoney(own)
                                         }
                                         else
                                         {
-                                            @ShortMoney(product.UnitPrice)
+                                            @TimePacks.ShortMoney(product.UnitPrice)
                                         }
                                     </span>
                                     @if (CartLine(product.Id) is { Quantity: > 0 } line)

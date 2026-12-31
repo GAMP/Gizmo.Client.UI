@@ -1,8 +1,10 @@
 //============= Time-up grace screen ===============//
 
-// The money has run out: a ring drains with the grace minutes inside it, the top-up and the
+// The money has run out: a ring drains with the grace minutes inside it, the way on and the
 // sign-out under it. Nothing else to read. Only the veil is blurred; the ring moves once a
-// second with the countdown.
+// second with the countdown. Where the club sells time packages the way on is "Extend time": the
+// packages that can be used right now, one row each (name, price), and the top-up by the customer's
+// own amount beside "Back".
 .giz-grace {
     --giz-grace-left: 1;
 
@@ -144,6 +146,190 @@
         position: relative;
         animation: giz-grace-rise 0.5s cubic-bezier(0.2, 0, 0, 1) backwards;
     }
+
+    // While a package is bought the screen waits behind the checkout, dimmed, the countdown in view.
+    &--behind { z-index: $dialog-index - 1; }
+
+    &__extend {
+        --giz-grace-cols: 1;
+
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        width: calc(var(--giz-grace-cols) * 50rem + (var(--giz-grace-cols) - 1) * 1.2rem);
+        max-width: calc(100vw - 4rem);
+        max-height: calc(100vh - 8rem);
+        animation: giz-grace-rise 0.5s cubic-bezier(0.2, 0, 0, 1) backwards;
+    }
+
+    &__extend-head {
+        flex: none;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 2rem;
+        padding: 0 0.4rem;
+    }
+
+    &__extend-title {
+        font-family: $font-family-header-theme-client;
+        font-size: 4rem;
+        font-weight: 800;
+        line-height: 1.05;
+        letter-spacing: -0.035em;
+    }
+
+    &__extend-count {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        font-family: $font-family-numeric-theme-client;
+        font-size: 2.6rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--giz-warning-sun);
+
+        i { font-size: 2.2rem; }
+    }
+
+    // More packages than the screen holds: the rows scroll, the head and the foot stay.
+    &__packs {
+        min-height: 0;
+        display: grid;
+        grid-template-columns: repeat(var(--giz-grace-cols), minmax(0, 1fr));
+        align-content: start;
+        gap: 0.8rem 1.2rem;
+        margin-top: 2.4rem;
+        padding-bottom: 1.6rem;
+        overflow-y: auto;
+        @include giz-scroll-fade(1.6rem);
+    }
+
+    &__pack {
+        display: flex;
+        align-items: center;
+        gap: 1.2rem;
+        height: 6.4rem;
+        padding: 0 2.4rem;
+        border: 0;
+        border-radius: 1.8rem;
+        background: var(--giz-glass-4);
+        box-shadow: inset 0 0 0 1px var(--giz-glass-8);
+        font: inherit;
+        color: var(--giz-text-1);
+        text-align: left;
+        cursor: pointer;
+        transition: background 0.15s, box-shadow 0.15s;
+
+        &:hover { background: var(--giz-glass-8); }
+
+        &:disabled { cursor: default; }
+
+        &--best {
+            background: rgba(var(--giz-accent-rgb), 0.14);
+            box-shadow: inset 0 0 0 1.5px rgba(var(--giz-accent-rgb), 0.7);
+
+            &:hover { background: rgba(var(--giz-accent-rgb), 0.22); }
+        }
+    }
+
+    &__pack-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-family: $font-family-header-theme-client;
+        font-size: 1.9rem;
+        font-weight: 800;
+    }
+
+    &__best {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        font-size: 1.15rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--giz-accent-soft);
+    }
+
+    &__pack-price {
+        flex: none;
+        margin-left: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-family: $font-family-numeric-theme-client;
+        font-size: 2.1rem;
+        font-weight: 700;
+
+        .ph-coins { color: var(--giz-points); }
+    }
+
+    &__spin { animation: giz-grace-spin 0.9s linear infinite; }
+
+    &__extend-foot {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 1.2rem;
+        margin-top: 1.2rem;
+    }
+
+    &__own {
+        margin-left: auto;
+        height: 4.8rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.8rem;
+        padding: 0 2rem;
+        border: 0;
+        border-radius: 1.4rem;
+        background: var(--giz-glass-5);
+        box-shadow: inset 0 0 0 1px var(--giz-glass-10);
+        font-family: $font-family-header-theme-client;
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--giz-text-1);
+        cursor: pointer;
+        transition: background 0.15s;
+
+        i { font-size: 1.9rem; }
+
+        &:hover { background: var(--giz-glass-8); }
+    }
+
+    &__back {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0;
+        border: 0;
+        background: none;
+        font: inherit;
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--giz-text-2);
+        cursor: pointer;
+
+        &:hover { color: var(--giz-text-1); }
+    }
+
+    &__out--quiet {
+        height: 4.4rem;
+        padding: 0 1.6rem;
+        background: transparent;
+        box-shadow: none;
+        color: var(--giz-text-2);
+
+        &:hover { background: var(--giz-glass-5); }
+    }
+}
+
+@keyframes giz-grace-spin {
+    to { rotate: 360deg; }
 }
 
 @keyframes giz-grace-fade {

@@ -63,6 +63,8 @@
         public const string SHELL_GRACE_PIN_LABEL = nameof(SHELL_GRACE_PIN_LABEL);
         public const string SHELL_GRACE_TIME_UP = nameof(SHELL_GRACE_TIME_UP);
         public const string SHELL_GRACE_TOP_UP_ACCOUNT = nameof(SHELL_GRACE_TOP_UP_ACCOUNT);
+        public const string SHELL_GRACE_EXTEND = nameof(SHELL_GRACE_EXTEND);
+        public const string SHELL_GRACE_OWN_SUM = nameof(SHELL_GRACE_OWN_SUM);
         public const string SHELL_GEN_CONFIRM = nameof(SHELL_GEN_CONFIRM);
         public const string SHELL_GRACE_PIN_WRONG = nameof(SHELL_GRACE_PIN_WRONG);
         public const string SHELL_GRACE_PIN_FAILED = nameof(SHELL_GRACE_PIN_FAILED);
